@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>.backstage</title>
+	<link rel="stylesheet" type="text/css" href="/assets/css/nav.css">
+	<link rel="stylesheet" href="/assets/css/config.css">
+	<link rel="stylesheet" href="/assets/css/index.css">
+	<link rel="preconnect" href="https://fonts.googleapis.com  ">
+	<link rel="preconnect" href="https://fonts.gstatic.com  " crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Alan+Sans  :wght@300..900&display=swap" rel="stylesheet">
+</head>
+<body>
+
+	<div class="background_nav"></div>
+	<nav class="main_menu" id="main_menu">
+		<div class="main_menu_content">
+			<a href="/"><button class="menu-item">.Новости</button></a>
+			<a href="/fashion"><button class="menu-item">.Мода</button></a>
+			<a href="/models"><button class="menu-item">.Модели</button></a>
+			<a href="/shop"><button class="menu-item">.Магазин</button></a>
+			<a href="/mailing"><button class="menu-item">.Рассылка</button></a>
+		</div>
+	</nav>
+	<section class="search_menu" id="search_menu">
+		<div class="search_content">
+			<h1 class="logo search-logo">.backstage <span class="logo-slogan">magazine</span></h1>
+			<form class="search-form">
+				<input type="search" name="search" placeholder="Поиск в .backstage-magazine" autofocus>
+			</form>
+		</div>
+	</section>
+	<nav id="nav">
+		<div class="nav_left">
+			<button onclick="openMainMenu()">Меню</button>
+			<button onclick="openSearchMenu()">Поиск</button>
+		</div>
+		<div class="nav_center">
+			<h1 class="logo">.backstage <p class="logo-slogan">magazine</p></h1>
+		</div>
+		<div class="nav_right">
+			<a href="/shop">
+				<button>Магазин</button>
+			</a>
+		</div>
+	</nav>
+
+	<main class="content">
+		<br>
+		<section class="content_main_page">
+			<figure class="content_main_page_center_photo">
+				<a href="#">
+					<img src="/assets/img/PFW-HP-.jpg" alt="Главный тренд недели">
+				</a>
+			</figure>
+			<section class="content_main_page_last_photos">
+				<article class="photo_item">
+					<a href="#">
+						<img src="/assets/img/main_rose_brianna_capozzi_2.jpg" alt="Роза на подиуме">
+						<div class="content_main_page_last_photos_desc">
+							<p class="content_main_page_last_photos_tag"> — Модели</p>
+							<a href="#" class="photo-caption">Роза Мартинес дебютирует на показе Rick Owens в Париже</a>
+						</div>
+					</a>
+				</article>
+				
+				<article class="photo_item">
+					<a href="#">
+						<img src="/assets/img/lnkoth-3.jpg" alt="Уличный стиль">
+						<div class="content_main_page_last_photos_desc">
+							<p class="content_main_page_last_photos_tag"> — Мода</p>
+							<a href="#" class="photo-caption">Как носить oversized-жакеты этой осенью: тренды 2025</a>
+						</div>
+					</a>
+				</article>
+				<article class="photo_item">
+					<a href="#">
+						<img src="/assets/img/juergen_teller_-_by_leeta_harding.jpg" alt="Фотосессия">
+						<div class="content_main_page_last_photos_desc">
+							<p class="content_main_page_last_photos_tag"> — Мода</p>
+							<a href="#" class="photo-caption">Loewe представляет коллаборацию с фотографом Юргеном Теллером</a>
+						</div>
+					</a>
+				</article>
+				<article class="photo_item">
+					<a href="#">
+						<img src="/assets/img/6_large.jpeg" alt="Аксессуары">
+						<div class="content_main_page_last_photos_desc">
+							<p class="content_main_page_last_photos_tag"> — Мода</p>
+							<a href="#" class="photo-caption">Минималистичные сумки: главный must-have сезона</a>
+						</div>
+					</a>
+				</article>				
+			</section>
+		</section>
+	</main>
+
+	<aside class="optional_page_shop">
+		<div class="optional_page_shop_cont_items">
+			<a href="/shop">
+				<div class="optional_page_shop_item">
+					<img src="/assets/img/Group23.png" alt="Товар 1">
+				</div>
+			</a>
+			<a href="/shop">
+				<div class="optional_page_shop_item">
+					<img src="/assets/img/Group23.png" alt="Товар 2">
+				</div>
+			</a>
+			<a href="/shop">
+				<div class="optional_page_shop_item">
+					<img src="/assets/img/Group24.png" alt="Товар 3">
+				</div>
+			</a>
+		</div>
+	</aside>
+
+	<main class="content">
+		<section class="content_two_page">
+			<a href="/article">
+				<article class="content_two_page_block">
+					<img src="/assets/img/photo_2025-12-01_21-20-34.jpg" alt="9mice на обложке">
+					<p>— Мода</p>
+					<strong>9mice: когда музыка становится стилем</strong>
+					<p>Рэпер 9mice не только ломает музыкальные границы, но и формирует новый визуальный код поколения. Его образ — смесь хаотичного уличного стиля, винтажных принтов и DIY-эстетики — вдохновляет дизайнеров от Москвы до Сеула. В преддверии выхода альбома «9mm» мы разбираем, как его музыка влияет на моду.</p>
+				</article>
+			</a>
+
+			<article class="content_two_page_block">
+				<img src="/assets/img/00006-balenciaga-resort-2025-credit-gorunway.webp" alt="Показ Balenciaga">
+				<p>— Мода</p>
+				<strong>Balenciaga представляет коллекцию haute couture осень-2025</strong>
+				<p>Демна Гвасалия удивила публику показом в заброшенном ангаре под Парижем. Коллекция сочетает архитектурные силуэты с технологичными тканями, подчёркивая тренд на «умную моду».</p>
+			</article>
+
+			<article class="content_two_page_block">
+				<img src="/assets/img/LFW-mobile-street-style-.jpg" alt="Винтаж">
+				<p>— Мода</p>
+				<strong>Возвращение 2000-х: почему low-rise и логомания снова в тренде</strong>
+				<p>Молодёжь возвращается к эстетике Y2K — но с осознанным подходом. Винтажные вещи и переработанные материалы делают ностальгию устойчивой.</p>
+			</article>
+
+			<article class="content_two_page_block">
+				<img src="/assets/img/tokyo-fashion-vogue.webp" alt="Уличная мода">
+				<p>— Мода</p>
+				<strong>Стиль улиц Токио: от Harajuku до Shibuya в 2025 году</strong>
+				<p>Японская уличная культура продолжает влиять на мировую моду. Слои, контрастные текстуры и гендерно-нейтральные решения — главные маркеры нового сезона.</p>
+			</article>
+
+			<article class="content_two_page_block">
+				<img src="/assets/img/gettyimages-1696710643-2048x2048.jpg" alt="Аксессуары">
+				<p>— Мода</p>
+				<strong>Очки как акцент: 5 брендов, которые стоит знать в этом сезоне</strong>
+				<p>От авангардных форм до минималистичных оправ — аксессуары становятся центром образа. Особенно в коллаборациях с артистами, как у 9mice и Gentle Monster.</p>
+			</article>
+
+			<article class="content_two_page_block">
+				<img src="/assets/img/alex-hm.jpg" alt="Эко-мода">
+				<p>— Мода</p>
+				<strong>Основные моменты рекламной кампании H&M In Betweens: уличный стиль моделей.</strong>
+				<p>Как одеваются модели в обычной жизни, новая </p>
+			</article>		
+		</section>
+		<footer>
+			<div>
+				<a href="/fashion">Мода ·</a>
+				<a href="/models">Модели ·</a>
+				<a href="/shop">Магазин ·</a>
+				<a href="/mailing">Рассылка</a>
+			</div>
+			<h2 class="logo">Your .backstage <p class="logo-slogan">magazine</p></h2>
+		</footer>
+	</main>
+
+	<button id="scrollToTop" class="scroll-to-top" aria-label="Наверх">
+	↑
+	</button>
+
+	<script src="/assets/js/liquid-glass-nav.js"></script> 
+	<script src="/assets/js/index.js"></script>
+</body>
+</html>

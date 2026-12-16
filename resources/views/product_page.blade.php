@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>.backstage</title>
+	<link rel="stylesheet" type="text/css" href="/assets/css/nav.css">
+	<link rel="stylesheet" href="/assets/css/config.css">
+	<link rel="stylesheet" href="/assets/css/index.css">
+	<link rel="stylesheet" href="/assets/css/product_page.css">
+	<link rel="stylesheet" type="text/css" href="/assets/css/article.css">
+	<link rel="preconnect" href="https://fonts.googleapis.com  ">
+	<link rel="preconnect" href="https://fonts.gstatic.com  " crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Alan+Sans  :wght@300..900&display=swap" rel="stylesheet">
+</head>
+<body>
+	<div class="background_nav"></div>
+	<nav class="main_menu" id="main_menu">
+		<div class="main_menu_content">
+			<a href="/"><button class="menu-item">.Новости</button></a>
+			<a href="/fashion"><button class="menu-item">.Мода</button></a>
+			<a href="/models"><button class="menu-item">.Модели</button></a>
+			<a href="/shop"><button class="menu-item">.Магазин</button></a>
+			<a href="/mailing"><button class="menu-item">.Рассылка</button></a>
+		</div>
+	</nav>
+	<section class="search_menu" id="search_menu">
+		<div class="search_content">
+			<h1 class="logo search-logo">.backstage <span class="logo-slogan">magazine</span></h1>
+			<form class="search-form">
+				<input type="search" name="search" placeholder="Поиск в .backstage-magazine" autofocus>
+			</form>
+		</div>
+	</section>
+	<nav id="nav">
+		<div class="nav_left">
+			<button onclick="openMainMenu()">Меню</button>
+			<button onclick="openSearchMenu()">Поиск</button>
+		</div>
+		<div class="nav_center">
+			<h1 class="logo">.backstage <p class="logo-slogan">magazine</p></h1>
+		</div>
+		<div class="nav_right">
+			<a href="/shop">
+				<button>Магазин</button>
+			</a>
+		</div>
+	</nav>
+
+	<main class="content">
+		<article class="article_container">
+			<header class="article_container_title">
+				<h1>Paris let me die — футболка</h1>
+				<button>В корзину</button>
+			</header>
+			<section class="article_container_main_info">
+				<figure class="article_container_main_info_photos">
+					<img src="/assets/img/A423.png" alt="Футболка 'Paris let me die' от .backstage">
+				</figure>
+				<div class="article_container_main_info_text">
+					<p class="article_container_main_info_text_data">Описание</p>
+					<p align="justify" class="article_container_main_info_text_description">
+						Футболка «Paris let me die» — не просто одежда, а артефакт эпохи. Созданная вручную в ателье на Монмартре, каждая деталь этой вещи — результат трёх недель работы одного мастера. Надпись, выполненная вручную техникой silk-screen с использованием экологичных чернил, нанесена на хлопок премиум-класса (100% GOTS-сертифицированный хлопок из Тосканы).
+					</p>
+					<br>
+					<p class="article_container_main_info_text_description">Хлопок: 100% (GOTS-сертифицированный)</p>
+					<p class="article_container_main_info_text_description">Сделано вручную в Италии</p>
+					<p class="article_container_main_info_text_description">Тираж: 99 экземпляров</p>
+					<p class="article_container_main_info_text_description">Цена: $900</p>
+					<br>
+					<p align="justify" class="article_container_main_info_text_description">
+						Цена обусловлена не брендом, а процессом: от ручной выделки ткани до индивидуальной упаковки в переработанную бумагу с оттиском оттиска пальца дизайнера. Каждая футболка — номерной экземпляр, снабжённый сертификатом подлинности. Это инвестиция в slow fashion и устойчивое будущее моды.
+					</p>
+				</div>
+			</section>
+
+			<section class="article_container_optional_news">
+				<div class="interview-dialog">
+					<div class="dialog-entry">
+						<p><strong>История создания</strong></p><hr><br>
+						<p class="speaker"><strong>.backstage —</strong> Почему вы назвали футболку «Paris let me die»?</p>
+					</div>
+
+					<div class="dialog-entry">
+						<p><strong>Элиза Мартин, дизайнер</strong> — Париж был моим убежищем, но и местом внутреннего кризиса. Эта фраза родилась на стене в Ле-Маре, когда я переживала творческий застой. Она — не про отчаяние, а про сдачу в лучшем смысле: позволить городу «убить» старую версию себя, чтобы возродиться.</p>
+					</div>
+
+					<div class="dialog-entry">
+						<p><strong>.backstage —</strong> Почему ручное производство так важно?</p>
+					</div>
+
+					<div class="dialog-entry">
+						<p>Потому что машинное производство лишает вещь души. Здесь каждый стежок — диалог между мной и тканью. Даже швы оставлены слегка неровными — как напоминание, что совершенство — в человечности.</p>
+					</div>
+
+					<div class="dialog-entry">
+						<p><strong>.backstage —</strong> $900 — это много. Как вы объясняете такую цену?</p>
+					</div>
+
+					<div class="dialog-entry">
+						<p>Это стоимость трёх недель жизни одного человека, этичной цепочки поставок и отказа от массового производства. За эти деньги вы получаете не футболку, а часть моей истории — и право быть одним из 99, кто её сохранил.</p>
+					</div>
+
+					<div class="dialog-entry">
+						<p><strong>.backstage —</strong> Что будет с прибылью?</p>
+					</div>
+
+					<div class="dialog-entry">
+						<p>50% направляется в фонд поддержки независимых дизайнеров из стран Global South. Мы верим: мода должна быть инклюзивной — не только в образе, но и в возможностях.</p>
+					</div>
+				</div>
+			</section>
+			<br>
+
+		<footer>
+			<div>
+				<a href="/fashion">Мода ·</a>
+				<a href="/models">Модели ·</a>
+				<a href="/shop">Магазин ·</a>
+				<a href="/mailing">Рассылка</a>
+			</div>
+			<h2 class="logo">Your .backstage <p class="logo-slogan">magazine</p></h2>
+		</footer>
+		</article>
+	</main>
+
+	<button id="scrollToTop" class="scroll-to-top" aria-label="Наверх">
+		↑
+	</button>
+
+	<script src="/assets/js/liquid-glass-nav.js"></script> 
+	<script src="/assets/js/index.js"></script>
+</body>
+</html>
