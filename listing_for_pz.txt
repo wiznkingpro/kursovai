@@ -1,0 +1,4261 @@
+database/migrations/0001_01_01_000000_create_users_table.php
+
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::create('users', function (Blueprint $table) {
+            $table->id();
+            $table->string('name');
+            $table->string('email')->unique();
+            $table->timestamp('email_verified_at')->nullable();
+            $table->string('password');
+            $table->rememberToken();
+            $table->timestamps();
+        });
+
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('users');
+    }
+};
+
+routes/web.php
+
+<?php
+
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\ArticleController;
+use App\Http\Controllers\FashionModelController;
+use App\Http\Controllers\ShopController;
+use App\Http\Controllers\CartController;
+use App\Http\Controllers\SubscriberController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\AdminController;
+
+Route::get('/', [ArticleController::class, 'index'])->name('home');
+Route::get('/fashion', [ArticleController::class, 'fashion'])->name('fashion');
+Route::get('/article/{slug}', [ArticleController::class, 'show'])->name('articles.show');
+Route::get('/search', [ArticleController::class, 'search'])->name('search');
+
+Route::get('/models', [FashionModelController::class, 'index'])->name('models.index');
+Route::get('/models/{id}', [FashionModelController::class, 'show'])->name('models.show');
+
+Route::get('/shop', [ShopController::class, 'index'])->name('shop.index');
+Route::get('/product/{slug}', [ShopController::class, 'show'])->name('products.show');
+
+Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
+Route::post('/cart/add/{product}', [CartController::class, 'add'])->name('cart.add');
+Route::post('/cart/remove/{id}', [CartController::class, 'remove'])->name('cart.remove');
+Route::post('/checkout', [CartController::class, 'checkout'])->middleware('throttle:5,1')->name('checkout');
+
+Route::get('/mailing', [SubscriberController::class, 'index'])->name('mailing.index');
+Route::post('/mailing/send-code', [SubscriberController::class, 'sendCode'])->middleware('throttle:3,1')->name('mailing.send');
+Route::post('/mailing/verify', [SubscriberController::class, 'verifyCode'])->middleware('throttle:10,1')->name('mailing.verify');
+Route::post('/mailing/reset', [SubscriberController::class, 'reset'])->name('mailing.reset');
+
+Route::get('/admin/login', [AuthController::class, 'showLogin'])->name('login');
+Route::post('/admin/login', [AuthController::class, 'login'])->middleware('throttle:5,1')->name('admin.login.post');
+Route::post('/admin/logout', [AuthController::class, 'logout'])->name('admin.logout');
+
+Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/', [AdminController::class, 'dashboard'])->name('dashboard');
+    Route::post('/articles', [AdminController::class, 'storeArticle'])->name('articles.store');
+    Route::get('/articles/{article}/edit', [AdminController::class, 'editArticle'])->name('articles.edit');
+    Route::put('/articles/{article}', [AdminController::class, 'updateArticle'])->name('articles.update');
+    Route::delete('/articles/{article}', [AdminController::class, 'deleteArticle'])->name('articles.delete');
+    Route::post('/products', [AdminController::class, 'storeProduct'])->name('products.store');
+    Route::delete('/products/{product}', [AdminController::class, 'deleteProduct'])->name('products.delete');
+    Route::post('/models', [AdminController::class, 'storeModel'])->name('models.store');
+    Route::delete('/models/{model}', [AdminController::class, 'deleteModel'])->name('models.delete');
+    Route::post('/users', [AdminController::class, 'storeAdmin'])->name('users.store');
+});
+
+database/migrations/2026_12_05_131428_create_categories_tables.php
+
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('article_categories', function (Blueprint $table) {
+            $table->id();
+            $table->string('name', 100)->unique();
+            $table->string('slug', 100)->unique();
+            $table->timestamps();
+        });
+
+        Schema::create('product_categories', function (Blueprint $table) {
+            $table->id();
+            $table->string('name', 100);
+            $table->string('slug', 100)->unique();
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('article_categories');
+        Schema::dropIfExists('product_categories');
+    }
+};
+
+database/migrations/2026_12_05_131429_create_articles_table.php
+
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('articles', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignId('category_id')->constrained('article_categories')->cascadeOnDelete();
+            $table->string('title', 80);
+            $table->string('slug')->unique();
+            $table->string('image')->nullable();
+            $table->text('excerpt');
+            $table->longText('content');
+            $table->json('authors')->nullable();
+            $table->boolean('is_featured')->default(false);
+            $table->timestamp('published_at')->nullable();
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('articles');
+    }
+};
+
+database/migrations/2026_12_05_131430_create_fashion_models_table.php
+
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('fashion_models', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->string('name');
+            $table->string('height')->nullable();
+            $table->string('weight')->nullable();
+            $table->string('main_image')->nullable();
+            $table->json('gallery')->nullable();
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('fashion_models');
+    }
+};
+
+database/migrations/2026_12_05_131431_create_products_table.php
+
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('products', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignId('category_id')->constrained('product_categories')->cascadeOnDelete();
+            $table->string('name');
+            $table->string('slug')->unique();
+            $table->integer('price');
+            $table->string('image')->nullable();
+            $table->text('description');
+            $table->json('specs')->nullable();
+            $table->longText('story')->nullable();
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('products');
+    }
+};
+
+database/migrations/2026_12_05_131432_create_orders_table.php
+
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('orders', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->string('customer_name');
+            $table->string('customer_email');
+            $table->string('customer_phone');
+            $table->text('address');
+            $table->json('items');
+            $table->string('status')->default('new');
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('orders');
+    }
+};
+
+database/migrations/2026_12_05_131433_create_subscribers_table.php
+
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('subscribers', function (Blueprint $table) {
+            $table->id();
+            $table->string('email')->unique();
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('subscribers');
+    }
+};
+
+database/seeders/DatabaseSeeder.php
+
+<?php
+
+namespace Database\Seeders;
+
+use Illuminate\Database\Seeder;
+use App\Models\Article;
+use App\Models\ArticleCategory;
+use App\Models\FashionModel;
+use App\Models\Product;
+use App\Models\ProductCategory;
+use App\Models\User;
+use Illuminate\Support\Facades\Hash;
+
+class DatabaseSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $admin = User::firstOrCreate(
+            ['email' => 'admin@backstage.test'],
+            [
+                'name' => 'Admin Backstage',
+                'password' => Hash::make('password123'),
+            ]
+        );
+
+        $newsCat = ArticleCategory::firstOrCreate(['slug' => 'news'], ['name' => 'Новости']);
+        $fashionCat = ArticleCategory::firstOrCreate(['slug' => 'fashion'], ['name' => 'Мода']);
+
+        $magazinesCat = ProductCategory::firstOrCreate(['slug' => 'magazines'], ['name' => 'Глянцевые журналы']);
+        $clothesCat = ProductCategory::firstOrCreate(['slug' => 'clothes'], ['name' => 'Clothes']);
+
+        $articles = [
+            [
+                'user_id' => $admin->id,
+                'category_id' => $fashionCat->id,
+                'title' => 'Новый альбом 9mice снова взорвёт интернет',
+                'slug' => '9mice-new-album-9mm',
+                'image' => '/assets/img/photo_2025-10-10_01-58-27.jpg',
+                'excerpt' => '9mice обожает ломать вещи. Он ломает границы жанров, языковые барьеры — и заодно свой компьютер. Его новый альбом «9mm» выходит совсем скоро.',
+                'content' => "9MICE — Честно говоря, с этим проектом я действительно пытался избавиться ото всех своих страхов показаться пошлым, поэтому у меня тут куча разных жанров.\n\n.backstage — Это не рэп-альбом?\n\n9MICE — Это мой самый первый альбом, где у меня вообще нет определённого жанра. Там очень много личного. Я повзрослел — и хочу, чтобы мои фанаты росли вместе с ним.",
+                'authors' => [
+                    'Текст' => 'Иззи Капулонг',
+                    'Фотография' => 'Леанда Хелер',
+                    'Стилист' => 'Кортни МакУильямс',
+                    'Визажист' => 'Венера Эрмитант',
+                ],
+                'is_featured' => true,
+                'published_at' => now(),
+            ],
+            [
+                'user_id' => $admin->id,
+                'category_id' => $fashionCat->id,
+                'title' => '9mice: когда музыка становится стилем',
+                'slug' => '9mice-music-becomes-style',
+                'image' => '/assets/img/photo_2025-12-01_21-20-34.jpg',
+                'excerpt' => 'Рэпер 9mice не только ломает музыкальные границы, но и формирует новый визуальный код поколения. Его образ — смесь хаотичного уличного стиля, винтажных принтов и DIY-эстетики.',
+                'content' => 'В преддверии выхода альбома «9mm» мы разбираем, как его музыка влияет на моду от Москвы до Сеула. Винтажные вещи, кастомные детали и отказ от глянцевых клише стали новой базой.',
+                'authors' => ['Текст' => 'Редакция .backstage'],
+                'is_featured' => false,
+                'published_at' => now()->subHours(2),
+            ],
+            [
+                'user_id' => $admin->id,
+                'category_id' => $fashionCat->id,
+                'title' => 'Balenciaga представляет коллекцию haute couture осень-2025',
+                'slug' => 'balenciaga-haute-couture-2025',
+                'image' => '/assets/img/00006-balenciaga-resort-2025-credit-gorunway.webp',
+                'excerpt' => 'Демна Гвасалия удивила публику показом в заброшенном ангаре под Парижем. Коллекция сочетает архитектурные силуэты с технологичными тканями.',
+                'content' => 'Коллекция подчёркивает тренд на «умную моду», объединяя жёсткую геометрию плеч с переработанными высокотехнологичными материалами.',
+                'authors' => ['Текст' => 'Иззи Капулонг'],
+                'is_featured' => false,
+                'published_at' => now()->subHours(5),
+            ],
+            [
+                'user_id' => $admin->id,
+                'category_id' => $fashionCat->id,
+                'title' => 'Возвращение 2000-х: почему low-rise и логомания снова в тренде',
+                'slug' => 'return-of-2000s-y2k',
+                'image' => '/assets/img/LFW-mobile-street-style-.jpg',
+                'excerpt' => 'Молодёжь возвращается к эстетике Y2K — но с осознанным подходом. Винтажные вещи и переработанные материалы делают ностальгию устойчивой.',
+                'content' => 'Эстетика нулевых перестала быть просто копированием архивов: сегодня дизайнеры переосмысляют заниженную талию и деним через призму апсайклинга.',
+                'authors' => ['Текст' => 'Редакция .backstage'],
+                'is_featured' => false,
+                'published_at' => now()->subDay(),
+            ],
+            [
+                'user_id' => $admin->id,
+                'category_id' => $fashionCat->id,
+                'title' => 'Стиль улиц Токио: от Harajuku до Shibuya в 2025 году',
+                'slug' => 'tokyo-street-style-2025',
+                'image' => '/assets/img/tokyo-fashion-vogue.webp',
+                'excerpt' => 'Японская уличная культура продолжает влиять на мировую моду. Слои, контрастные текстуры и гендерно-нейтральные решения — главные маркеры нового сезона.',
+                'content' => 'Многослойность и смешение авангардных локальных марок с архивным люксом определяют облик современного Токио.',
+                'authors' => ['Фотография' => 'Леанда Хелер'],
+                'is_featured' => false,
+                'published_at' => now()->subDays(2),
+            ],
+            [
+                'user_id' => $admin->id,
+                'category_id' => $fashionCat->id,
+                'title' => 'Очки как акцент: 5 брендов, которые стоит знать в этом сезоне',
+                'slug' => 'glasses-as-accent-5-brands',
+                'image' => '/assets/img/gettyimages-1696710643-2048x2048.jpg',
+                'excerpt' => 'От авангардных форм до минималистичных оправ — аксессуары становятся центром образа. Особенно в коллаборациях с артистами.',
+                'content' => 'Футуристичные оправы без диоптрий и узкие спортивные силуэты окончательно закрепились как главный аксессуар сезона.',
+                'authors' => ['Стилист' => 'Кортни МакУильямс'],
+                'is_featured' => false,
+                'published_at' => now()->subDays(3),
+            ],
+        ];
+
+        foreach ($articles as $article) {
+            Article::updateOrCreate(['slug' => $article['slug']], $article);
+        }
+
+        $models = [
+            ['user_id' => $admin->id, 'name' => 'Ivan Volkov', 'height' => '6\'1"', 'weight' => '60kg', 'main_image' => '/assets/img/mdcselects_ivanvolkov03.jpg', 'gallery' => ['/assets/img/mdcselects_ivanvolkov03.jpg']],
+            ['user_id' => $admin->id, 'name' => 'Rosa Martinez', 'height' => '5\'11"', 'weight' => '54kg', 'main_image' => '/assets/img/main_rose_brianna_capozzi_2.jpg', 'gallery' => ['/assets/img/main_rose_brianna_capozzi_2.jpg']],
+            ['user_id' => $admin->id, 'name' => 'Alex Mercer', 'height' => '6\'2"', 'weight' => '64kg', 'main_image' => '/assets/img/alex-hm.jpg', 'gallery' => ['/assets/img/alex-hm.jpg']],
+            ['user_id' => $admin->id, 'name' => 'Luka Vance', 'height' => '6\'0"', 'weight' => '59kg', 'main_image' => '/assets/img/PFW-HP-.jpg', 'gallery' => ['/assets/img/PFW-HP-.jpg']],
+        ];
+
+        foreach ($models as $model) {
+            FashionModel::firstOrCreate(['name' => $model['name']], $model);
+        }
+
+        $products = [
+            [
+                'user_id' => $admin->id,
+                'category_id' => $magazinesCat->id,
+                'name' => '.backstage Issue #1',
+                'slug' => 'backstage-issue-1',
+                'price' => 100,
+                'image' => '/assets/img/Group23.png',
+                'description' => 'Коллекционный печатный выпуск журнала .backstage magazine с эксклюзивными съёмками.',
+                'specs' => ['Страниц' => '240', 'Бумага' => 'Мелованная матовая 170 г/м²'],
+            ],
+            [
+                'user_id' => $admin->id,
+                'category_id' => $magazinesCat->id,
+                'name' => '.backstage Issue #2',
+                'slug' => 'backstage-issue-2',
+                'price' => 100,
+                'image' => '/assets/img/Group24.png',
+                'description' => 'Специальный выпуск, посвящённый независимой музыкальной сцене и новой волне моды.',
+                'specs' => ['Страниц' => '260', 'Тираж' => '500 экземпляров'],
+            ],
+            [
+                'user_id' => $admin->id,
+                'category_id' => $clothesCat->id,
+                'name' => 'Paris let me die',
+                'slug' => 'paris-let-me-die',
+                'price' => 900,
+                'image' => '/assets/img/A423.png',
+                'description' => 'Футболка «Paris let me die» — не просто одежда, а артефакт эпохи. Созданная вручную в ателье на Монмартре.',
+                'specs' => ['Хлопок' => '100% (GOTS-сертифицированный)', 'Сделано' => 'Вручную в Италии', 'Тираж' => '99 экземпляров'],
+                'story' => 'Париж был моим убежищем, но и местом внутреннего кризиса. Эта фраза родилась на стене в Ле-Маре.',
+            ],
+            [
+                'user_id' => $admin->id,
+                'category_id' => $clothesCat->id,
+                'name' => 'Paris model',
+                'slug' => 'paris-model',
+                'price' => 900,
+                'image' => '/assets/img/A425.png',
+                'description' => 'Лимитированная футболка с архивным принтом бэкстейджа парижской недели моды.',
+                'specs' => ['Хлопок' => '100% плотный джерси', 'Сделано' => 'Италия', 'Тираж' => '99 экземпляров'],
+                'story' => 'Вдохновлено закулисьем закрытых показов в Париже.',
+            ],
+            [
+                'user_id' => $admin->id,
+                'category_id' => $clothesCat->id,
+                'name' => 'Love and hate',
+                'slug' => 'love-and-hate',
+                'price' => 900,
+                'image' => '/assets/img/A428.png',
+                'description' => 'Двухсторонняя ручная шелкография с эффектом состаривания ткани.',
+                'specs' => ['Хлопок' => '100% органический', 'Сделано' => 'Италия', 'Тираж' => '99 экземпляров'],
+                'story' => 'Контраст эмоций в современной уличной культуре.',
+            ],
+        ];
+
+        foreach ($products as $product) {
+            Product::updateOrCreate(['slug' => $product['slug']], $product);
+        }
+    }
+}
+
+app/Models/Article.php
+
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Storage;
+
+class Article extends Model
+{
+    protected $fillable = [
+        'user_id',
+        'category_id',
+        'title',
+        'slug',
+        'image',
+        'excerpt',
+        'content',
+        'authors',
+        'is_featured',
+        'published_at',
+    ];
+
+    protected $casts = [
+        'authors' => 'array',
+        'is_featured' => 'boolean',
+        'published_at' => 'datetime',
+    ];
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(ArticleCategory::class, 'category_id');
+    }
+
+    public function getContentAttribute(?string $value): string
+    {
+        if ($value && str_ends_with($value, '.txt') && Storage::disk('local')->exists($value)) {
+            return Storage::disk('local')->get($value);
+        }
+
+        return $value ?? '';
+    }
+}
+
+app/Models/ArticleCategory.php
+
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class ArticleCategory extends Model
+{
+    protected $fillable = ['name', 'slug'];
+
+    public function articles(): HasMany
+    {
+        return $this->hasMany(Article::class, 'category_id');
+    }
+}
+
+app/Models/FashionModel.php
+
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class FashionModel extends Model
+{
+    protected $fillable = [
+        'user_id',
+        'name',
+        'height',
+        'weight',
+        'main_image',
+        'gallery',
+    ];
+
+    protected $casts = [
+        'gallery' => 'array',
+    ];
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+}
+
+app/Models/Order.php
+
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Order extends Model
+{
+    protected $fillable = [
+        'user_id',
+        'customer_name',
+        'customer_email',
+        'customer_phone',
+        'address',
+        'items',
+        'status',
+    ];
+
+    protected $casts = [
+        'items' => 'array',
+    ];
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function getTotalPriceAttribute(): int
+    {
+        return collect($this->items ?? [])->sum(function ($item) {
+            return ($item['price'] ?? 0) * ($item['quantity'] ?? 1);
+        });
+    }
+}
+
+app/Models/Product.php
+
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Product extends Model
+{
+    protected $fillable = [
+        'user_id',
+        'category_id',
+        'name',
+        'slug',
+        'price',
+        'image',
+        'description',
+        'specs',
+        'story',
+    ];
+
+    protected $casts = [
+        'specs' => 'array',
+    ];
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(ProductCategory::class, 'category_id');
+    }
+}
+
+app/Models/ProductCategory.php
+
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class ProductCategory extends Model
+{
+    protected $fillable = ['name', 'slug'];
+
+    public function products(): HasMany
+    {
+        return $this->hasMany(Product::class, 'category_id');
+    }
+}
+
+app/Models/Subscriber.php
+
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Subscriber extends Model
+{
+    protected $fillable = [
+        'email',
+    ];
+}
+
+app/Models/User.php
+
+<?php
+
+namespace App\Models;
+
+// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+
+#[Fillable(['name', 'email', 'password'])]
+#[Hidden(['password', 'remember_token'])]
+class User extends Authenticatable
+{
+    /** @use HasFactory<UserFactory> */
+    use HasFactory, Notifiable;
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+        ];
+    }
+}
+
+app/Http/Controllers/AdminController.php
+
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Article;
+use App\Models\ArticleCategory;
+use App\Models\FashionModel;
+use App\Models\Order;
+use App\Models\Product;
+use App\Models\ProductCategory;
+use App\Models\Subscriber;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+class AdminController extends Controller
+{
+    public function dashboard(Request $request)
+    {
+        $search = trim($request->input('search', ''));
+
+        $articles = Article::with('category')
+            ->when($search, function ($query, $search) {
+                $query->where('title', 'like', "%{$search}%")
+                      ->orWhereHas('category', fn($q) => $q->where('name', 'like', "%{$search}%"));
+            })
+            ->latest()
+            ->paginate(5, ['*'], 'articles_page')
+            ->withQueryString();
+
+        $models = FashionModel::when($search, function ($query, $search) {
+                $query->where('name', 'like', "%{$search}%");
+            })
+            ->latest()
+            ->paginate(5, ['*'], 'models_page')
+            ->withQueryString();
+
+        $products = Product::with('category')
+            ->when($search, function ($query, $search) {
+                $query->where('name', 'like', "%{$search}%")
+                      ->orWhereHas('category', fn($q) => $q->where('name', 'like', "%{$search}%"));
+            })
+            ->latest()
+            ->paginate(5, ['*'], 'products_page')
+            ->withQueryString();
+
+        $orders = Order::when($search, function ($query, $search) {
+                $query->where('customer_name', 'like', "%{$search}%")
+                      ->orWhere('customer_email', 'like', "%{$search}%")
+                      ->orWhere('customer_phone', 'like', "%{$search}%")
+                      ->orWhere('id', $search);
+            })
+            ->latest()
+            ->paginate(5, ['*'], 'orders_page')
+            ->withQueryString();
+
+        $subscribers = Subscriber::when($search, function ($query, $search) {
+                $query->where('email', 'like', "%{$search}%");
+            })
+            ->latest()
+            ->paginate(5, ['*'], 'subscribers_page')
+            ->withQueryString();
+
+        return view('admin.dashboard', compact(
+            'articles',
+            'models',
+            'products',
+            'orders',
+            'subscribers',
+            'search'
+        ));
+    }
+
+    public function storeArticle(Request $request)
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:80'],
+            'category' => ['required', 'string', 'max:100'],
+            'excerpt' => ['required', 'string', 'max:500'],
+            'content' => ['required', 'string'],
+            'authors' => ['nullable', 'string', 'max:1000'],
+            'image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+        ], [
+            'title.max' => 'Заголовок статьи не должен превышать 80 символов.',
+        ]);
+
+        $category = ArticleCategory::firstOrCreate(
+            ['name' => trim($data['category'])],
+            ['slug' => Str::slug($data['category']) ?: 'cat-' . rand(100, 999)]
+        );
+
+        $file = $request->file('image');
+        $filename = time() . '_' . $file->getClientOriginalName();
+        $file->move(public_path('assets/img'), $filename);
+
+        $slug = Str::slug($data['title']) . '-' . rand(100, 999);
+        $txtPath = 'articles/' . $slug . '.txt';
+        Storage::disk('local')->put($txtPath, $data['content']);
+
+        Article::create([
+            'user_id' => Auth::id(),
+            'category_id' => $category->id,
+            'title' => $data['title'],
+            'slug' => $slug,
+            'excerpt' => $data['excerpt'],
+            'content' => $txtPath,
+            'authors' => $this->parseAuthors($data['authors'] ?? null),
+            'image' => '/assets/img/' . $filename,
+            'is_featured' => $request->has('is_featured'),
+            'published_at' => now(),
+        ]);
+
+        return back()->with('success', 'Статья опубликована!');
+    }
+
+    public function editArticle(Article $article)
+    {
+        $article->load('category');
+        return view('admin.edit_article', compact('article'));
+    }
+
+    public function updateArticle(Request $request, Article $article)
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:80'],
+            'category' => ['required', 'string', 'max:100'],
+            'excerpt' => ['required', 'string', 'max:500'],
+            'content' => ['required', 'string'],
+            'authors' => ['nullable', 'string', 'max:1000'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+        ], [
+            'title.max' => 'Заголовок статьи не должен превышать 80 символов.',
+        ]);
+
+        $category = ArticleCategory::firstOrCreate(
+            ['name' => trim($data['category'])],
+            ['slug' => Str::slug($data['category']) ?: 'cat-' . rand(100, 999)]
+        );
+
+        $rawPath = $article->getRawOriginal('content');
+        $txtPath = ($rawPath && str_ends_with($rawPath, '.txt'))
+            ? $rawPath
+            : 'articles/' . $article->slug . '.txt';
+
+        Storage::disk('local')->put($txtPath, $data['content']);
+
+        $imagePath = $article->image;
+        if ($request->hasFile('image')) {
+            $file = $request->file('image');
+            $filename = time() . '_' . $file->getClientOriginalName();
+            $file->move(public_path('assets/img'), $filename);
+            $imagePath = '/assets/img/' . $filename;
+        }
+
+        $article->update([
+            'category_id' => $category->id,
+            'title' => $data['title'],
+            'excerpt' => $data['excerpt'],
+            'content' => $txtPath,
+            'authors' => $this->parseAuthors($data['authors'] ?? null),
+            'image' => $imagePath,
+            'is_featured' => $request->has('is_featured'),
+        ]);
+
+        return redirect()->route('admin.dashboard')->with('success', 'Статья успешно обновлена!');
+    }
+    public function deleteArticle(Article $article)
+    {
+        $rawPath = $article->getRawOriginal('content');
+        if ($rawPath && str_ends_with($rawPath, '.txt') && Storage::disk('local')->exists($rawPath)) {
+            Storage::disk('local')->delete($rawPath);
+        }
+
+        $article->delete();
+        return back()->with('success', 'Статья удалена.');
+    }
+
+    public function storeProduct(Request $request)
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'category' => ['required', 'in:magazines,clothes'],
+            'price' => ['required', 'integer', 'min:1', 'gt:0'],
+            'description' => ['required', 'string'],
+            'image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+        ], [
+            'price.min' => 'Цена товара должна быть положительным числом больше нуля.',
+            'price.gt' => 'Цена товара должна быть больше 0$.',
+        ]);
+
+        $category = ProductCategory::firstOrCreate(
+            ['slug' => $data['category']],
+            ['name' => $data['category'] === 'magazines' ? 'Глянцевые журналы' : 'Clothes']
+        );
+
+        $file = $request->file('image');
+        $filename = time() . '_' . $file->getClientOriginalName();
+        $file->move(public_path('assets/img'), $filename);
+
+        Product::create([
+            'user_id' => Auth::id(),
+            'category_id' => $category->id,
+            'name' => $data['name'],
+            'slug' => Str::slug($data['name']) . '-' . rand(100, 999),
+            'price' => abs((int) $data['price']),
+            'description' => $data['description'],
+            'image' => '/assets/img/' . $filename,
+        ]);
+
+        return back()->with('success', 'Товар добавлен в магазин!');
+    }
+
+    public function deleteProduct(Product $product)
+    {
+        $product->delete();
+        return back()->with('success', 'Товар удалён.');
+    }
+
+    public function storeModel(Request $request)
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'height' => ['required', 'string', 'max:50'],
+            'weight' => ['required', 'string', 'max:50'],
+            'main_image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+        ]);
+
+        $file = $request->file('main_image');
+        $filename = time() . '_' . $file->getClientOriginalName();
+        $file->move(public_path('assets/img'), $filename);
+
+        FashionModel::create([
+            'user_id' => Auth::id(),
+            'name' => $data['name'],
+            'height' => $data['height'],
+            'weight' => $data['weight'],
+            'main_image' => '/assets/img/' . $filename,
+            'gallery' => ['/assets/img/' . $filename],
+        ]);
+
+        return back()->with('success', 'Модель добавлена в базу!');
+    }
+
+    public function deleteModel(FashionModel $model)
+    {
+        $model->delete();
+        return back()->with('success', 'Модель удалена.');
+    }
+
+    public function storeAdmin(Request $request)
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:8'],
+        ], [
+            'email.unique' => 'Администратор с таким email уже существует.',
+            'password.min' => 'Пароль должен содержать минимум 8 символов.',
+        ]);
+
+        User::create([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'password' => Hash::make($data['password']),
+        ]);
+
+        return back()->with('success', 'Новый администратор создан!');
+    }
+
+    private function parseAuthors(?string $raw): ?array
+    {
+        if (!$raw || trim($raw) === '') {
+            return null;
+        }
+
+        $authors = [];
+        foreach (preg_split('/\r\n|\r|\n/', trim($raw)) as $line) {
+            if (str_contains($line, ':')) {
+                [$role, $person] = explode(':', $line, 2);
+                $role = trim($role);
+                $person = trim($person);
+                if ($role !== '' && $person !== '') {
+                    $authors[$role] = $person;
+                }
+            }
+        }
+
+        return !empty($authors) ? $authors : null;
+    }
+}
+
+app/Http/Controllers/ArticleController.php
+
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Article;
+use App\Models\Product;
+use Illuminate\Http\Request;
+
+class ArticleController extends Controller
+{
+    public function index()
+    {
+        $featured = Article::with('category')->where('is_featured', true)->latest('published_at')->first();
+        $articles = Article::with('category')->latest('published_at')->take(15)->get();
+        $products = Product::whereHas('category', fn($q) => $q->where('slug', 'magazines'))->take(3)->get();
+
+        return view('home', compact('featured', 'articles', 'products'));
+    }
+
+    public function fashion()
+    {
+        $articles = Article::with('category')
+            ->whereHas('category', fn($q) => $q->where('name', 'Мода'))
+            ->latest('published_at')
+            ->get();
+
+        return view('fashion', compact('articles'));
+    }
+
+    public function show(string $slug)
+    {
+        $article = Article::with('category')->where('slug', $slug)->firstOrFail();
+
+        return view('article', compact('article'));
+    }
+
+    public function search(Request $request)
+    {
+        $query = mb_strtolower(trim($request->input('q', '')));
+
+        $articles = Article::with('category')->latest('published_at')->get()->filter(function ($article) use ($query) {
+            $authorsText = mb_strtolower(json_encode($article->authors ?? [], JSON_UNESCAPED_UNICODE));
+
+            return str_contains(mb_strtolower($article->title), $query)
+                || str_contains(mb_strtolower($article->excerpt ?? ''), $query)
+                || str_contains(mb_strtolower($article->content), $query)
+                || str_contains($authorsText, $query);
+        });
+
+        return view('search', compact('articles', 'query'));
+    }
+}
+
+app/Http/Controllers/AuthController.php
+
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+class AuthController extends Controller
+{
+    public function showLogin()
+    {
+        if (Auth::check()) {
+            return redirect()->route('admin.dashboard');
+        }
+        return view('admin.login');
+    }
+
+    public function login(Request $request)
+    {
+        $credentials = $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
+        ]);
+
+        if (Auth::attempt($credentials)) {
+            $request->session()->regenerate();
+            return redirect()->intended(route('admin.dashboard'));
+        }
+
+        return back()->withErrors([
+            'email' => 'Неверный логин или пароль администратора.',
+        ])->onlyInput('email');
+    }
+
+    public function logout(Request $request)
+    {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('home');
+    }
+}
+
+app/Http/Controllers/CartController.php
+
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\StoreOrderRequest;
+use App\Models\Order;
+use App\Models\Product;
+use Illuminate\Support\Facades\DB;
+
+class CartController extends Controller
+{
+    public function index()
+    {
+        $cart = session()->get('cart', []);
+        $total = 0;
+
+        foreach ($cart as $item) {
+            $total += $item['price'] * $item['quantity'];
+        }
+
+        return view('cart', compact('cart', 'total'));
+    }
+
+    public function add(Product $product)
+    {
+        $cart = session()->get('cart', []);
+
+        if (isset($cart[$product->id])) {
+            $cart[$product->id]['quantity']++;
+        } else {
+            $cart[$product->id] = [
+                'id' => $product->id,
+                'name' => $product->name,
+                'price' => $product->price,
+                'image' => $product->image,
+                'quantity' => 1,
+            ];
+        }
+
+        session()->put('cart', $cart);
+
+        return redirect()->back()->with('success', 'Товар добавлен в корзину');
+    }
+
+    public function remove(int $id)
+    {
+        $cart = session()->get('cart', []);
+
+        if (isset($cart[$id])) {
+            unset($cart[$id]);
+            session()->put('cart', $cart);
+        }
+
+        return redirect()->route('cart.index')->with('success', 'Товар удалён из корзины');
+    }
+
+    public function checkout(StoreOrderRequest $request)
+    {
+        $cart = session()->get('cart', []);
+
+        if (empty($cart)) {
+            return redirect()->route('shop.index')->with('error', 'Корзина пуста');
+        }
+
+        DB::transaction(function () use ($request, $cart) {
+            $verifiedItems = [];
+
+            foreach ($cart as $id => $item) {
+                $product = Product::findOrFail($id);
+                $quantity = max(1, (int) $item['quantity']);
+
+                $verifiedItems[] = [
+                    'product_id' => $product->id,
+                    'name' => $product->name,
+                    'price' => $product->price,
+                    'quantity' => $quantity,
+                ];
+            }
+
+            Order::create([
+                'customer_name' => $request->validated('customer_name'),
+                'customer_email' => $request->validated('customer_email'),
+                'customer_phone' => $request->validated('customer_phone'),
+                'address' => $request->validated('address'),
+                'items' => $verifiedItems,
+                'status' => 'new',
+            ]);
+        });
+
+        session()->forget('cart');
+
+        return redirect()->route('shop.index')->with('success', 'Заказ успешно оформлен!');
+    }
+}
+
+app/Http/Controllers/FashionModelController.php
+
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\FashionModel;
+
+class FashionModelController extends Controller
+{
+    public function index()
+    {
+        $models = FashionModel::latest()->get();
+        return view('models', compact('models'));
+    }
+
+    public function show(int $id)
+    {
+        $model = FashionModel::findOrFail($id);
+        return view('model_show', compact('model'));
+    }
+}
+
+app/Http/Controllers/ShopController.php
+
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Product;
+
+class ShopController extends Controller
+{
+    public function index()
+    {
+        $magazines = Product::whereHas('category', fn($q) => $q->where('slug', 'magazines'))->get();
+        $clothes = Product::whereHas('category', fn($q) => $q->where('slug', 'clothes'))->get();
+
+        return view('shop', compact('magazines', 'clothes'));
+    }
+
+    public function show(string $slug)
+    {
+        $product = Product::with('category')->where('slug', $slug)->firstOrFail();
+
+        return view('product', compact('product'));
+    }
+}
+
+app/Http/Controllers/SubscriberController.php
+
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\StoreSubscriberRequest;
+use App\Models\Subscriber;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+
+class SubscriberController extends Controller
+{
+    public function index()
+    {
+        return view('mailing');
+    }
+
+    public function sendCode(StoreSubscriberRequest $request)
+    {
+        $email = $request->validated('email');
+        $code = (string) random_int(100000, 999999);
+
+        session()->put('mailing_otp', [
+            'email' => $email,
+            'code_hash' => Hash::make($code),
+            'expires_at' => now()->addMinutes(10)->timestamp,
+            'attempts' => 0,
+        ]);
+
+        Mail::raw("Ваш код подтверждения подписки на .backstage magazine: {$code}\nКод действителен 10 минут.", function ($message) use ($email) {
+            $message->to($email)->subject('Код подтверждения — .backstage magazine');
+        });
+
+        return redirect()->route('mailing.index')->with('info', 'Одноразовый 6-значный код отправлен на ' . $email);
+    }
+
+    public function verifyCode(Request $request)
+    {
+        $request->validate([
+            'code' => ['required', 'digits:6'],
+        ], [
+            'code.required' => 'Введите 6-значный код из письма.',
+            'code.digits' => 'Код должен состоять ровно из 6 цифр.',
+        ]);
+
+        $otp = session()->get('mailing_otp');
+
+        if (!$otp) {
+            return redirect()->route('mailing.index')->withErrors(['email' => 'Сессия подтверждения истекла. Запросите код заново.']);
+        }
+
+        if (now()->timestamp > $otp['expires_at']) {
+            session()->forget('mailing_otp');
+            return redirect()->route('mailing.index')->withErrors(['email' => 'Срок действия кода истёк. Запросите новый код.']);
+        }
+
+        if ($otp['attempts'] >= 5) {
+            session()->forget('mailing_otp');
+            return redirect()->route('mailing.index')->withErrors(['email' => 'Превышено число попыток ввода кода. Запросите новый.']);
+        }
+
+        if (!Hash::check($request->input('code'), $otp['code_hash'])) {
+            $otp['attempts']++;
+            session()->put('mailing_otp', $otp);
+            return back()->withErrors(['code' => 'Неверный код подтверждения. Осталось попыток: ' . (5 - $otp['attempts'])]);
+        }
+
+        Subscriber::firstOrCreate(['email' => $otp['email']]);
+        session()->forget('mailing_otp');
+
+        return redirect()->route('mailing.index')->with('success', 'Почта подтверждена! Вы успешно подписались на рассылку.');
+    }
+
+    public function reset()
+    {
+        session()->forget('mailing_otp');
+        return redirect()->route('mailing.index');
+    }
+}
+
+app/Http/Requests/StoreOrderRequest.php
+
+<?php
+
+namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class StoreOrderRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
+        return [
+            'customer_name' => ['required', 'string', 'min:2', 'max:100'],
+            'customer_email' => ['required', 'email', 'max:255'],
+            'customer_phone' => ['required', 'string', 'min:6', 'max:30'],
+            'address' => ['required', 'string', 'min:5', 'max:500'],
+        ];
+    }
+}
+
+app/Http/Requests/StoreSubscriberRequest.php
+
+<?php
+
+namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class StoreSubscriberRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
+        return [
+            'email' => ['required', 'string', 'email:rfc,dns', 'max:255', 'unique:subscribers,email'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'email.required' => 'Введите email адрес.',
+            'email.email' => 'Некорректный формат email.',
+            'email.unique' => 'Этот email уже подписан на рассылку.',
+        ];
+    }
+}
+
+resources/views/article.blade.php
+
+@extends('layouts.app')
+
+@section('title', $article->title . ' — .backstage')
+
+@push('styles')
+	<link rel="stylesheet" type="text/css" href="{{ asset('assets/css/article.css') }}">
+@endpush
+
+@section('content')
+	<main class="content">
+		<article class="article_container">
+			<header class="article_container_title">
+				<h1>{{ $article->title }}</h1>
+				<p> — {{ $article->category->name }}</p>
+			</header>
+			<section class="article_container_main_info">
+				<figure class="article_container_main_info_photos">
+					<img src="{{ asset($article->image) }}" alt="{{ $article->title }}">
+				</figure>
+				<div class="article_container_main_info_text">
+					@if($article->published_at)
+						<p class="article_container_main_info_text_data">{{ $article->published_at->translatedFormat('d F Y') }}</p>
+					@endif
+					<p align="justify" class="article_container_main_info_text_description">
+						{{ $article->excerpt }}
+					</p>
+					<br>
+					@if($article->authors)
+						<div class="article_container_main_info_authors">
+							@foreach($article->authors as $role => $person)
+								<p>{{ $role }} <a href="{{ route('search', ['q' => $person]) }}">{{ $person }}</a></p>
+							@endforeach
+						</div>
+					@endif
+				</div>
+			</section>
+
+			<section class="article_container_optional_news">
+				<div class="interview-dialog">
+					<div class="dialog-entry">
+						<p>{!! nl2br(e($article->content)) !!}</p>
+					</div>
+				</div>
+			</section>
+		</article>
+		<br>
+		@include('partials.footer')
+	</main>
+@endsection
+
+resources/views/cart.blade.php
+
+@extends('layouts.app')
+
+@section('title', 'Корзина — .backstage')
+
+@push('styles')
+	<link rel="stylesheet" href="{{ asset('assets/css/shop.css') }}">
+	<link rel="stylesheet" href="{{ asset('assets/css/fashion.css') }}">
+	<link rel="stylesheet" href="{{ asset('assets/css/article.css') }}">
+	<link rel="stylesheet" href="{{ asset('assets/css/cart.css') }}">
+@endpush
+
+@section('content')
+	<main class="content">
+		<header class="content_fashion_title">
+			<h2>— Корзина ({{ $total }}$)</h2>
+		</header>
+
+		@if(session('success'))
+			<p class="shop_flash_message">{{ session('success') }}</p>
+		@endif
+
+		@if(empty($cart))
+			<section class="article_container cart_empty_block">
+				<p class="cart_empty_text">Ваша корзина пока пуста.</p>
+				<a href="{{ route('shop.index') }}">
+					<button type="button" class="cart_btn_primary">Перейти в магазин</button>
+				</a>
+			</section>
+		@else
+			<aside class="optional_page_shop">
+				<section class="optional_page_shop_cont_items">
+					@foreach($cart as $id => $item)
+						<article class="optional_page_shop_item">
+							<img src="{{ asset($item['image']) }}" alt="{{ $item['name'] }}">
+							<div class="shop_item_info">
+								<p class="shop_item_title">{{ $item['name'] }}</p>
+								<p>{{ $item['quantity'] }} шт. · {{ $item['price'] * $item['quantity'] }}$</p>
+							</div>
+							<form action="{{ route('cart.remove', $id) }}" method="POST" class="shop_cart_form">
+								@csrf
+								<button type="submit">Удалить</button>
+							</form>
+						</article>
+					@endforeach
+				</section>
+			</aside>
+
+			<article class="article_container cart_checkout_section">
+				<header class="article_container_title">
+					<h1>Оформление заказа</h1>
+					<p> — Итого: {{ $total }}$</p>
+				</header>
+
+				@if($errors->any())
+					<div class="cart_errors">
+						@foreach($errors->all() as $error)
+							<p>{{ $error }}</p>
+						@endforeach
+					</div>
+				@endif
+
+				<form action="{{ route('checkout') }}" method="POST" class="cart_checkout_form">
+					@csrf
+					<input type="text" name="customer_name" value="{{ old('customer_name') }}" placeholder="Ваше имя" class="cart_input" required>
+					<input type="email" name="customer_email" value="{{ old('customer_email') }}" placeholder="Email" class="cart_input" required>
+					<input type="text" name="customer_phone" value="{{ old('customer_phone') }}" placeholder="Телефон" class="cart_input" required>
+					<input type="text" name="address" value="{{ old('address') }}" placeholder="Адрес доставки (город, улица, дом)" class="cart_input" required>
+					<button type="submit" class="cart_btn_primary">Подтвердить заказ на {{ $total }}$</button>
+				</form>
+			</article>
+		@endif
+
+		<br>
+		@include('partials.footer')
+	</main>
+@endsection
+
+resources/views/fashion.blade.php
+
+@extends('layouts.app')
+
+@push('styles')
+	<link rel="stylesheet" href="{{ asset('assets/css/fashion.css') }}">
+@endpush
+
+@section('content')
+	<main class="content">
+		<header class="content_fashion_title">
+			<h2>— Мода</h2>
+		</header>
+		<section class="content_main_page">
+			<figure class="content_main_page_fashion">
+				<img src="{{ asset('assets/img/033._craig_green_ss26_-_photo_credit_amy_gwatkin.jpg') }}" alt="Мода">
+			</figure>
+		</section>
+
+		<section class="content_two_page">
+			@foreach($articles as $article)
+				<article class="content_two_page_block" onclick="window.location.href='{{ route('articles.show', $article->slug) }}'" style="cursor: pointer;">
+					<img src="{{ asset($article->image) }}" alt="{{ $article->title }}">
+					<p>— {{ $article->category->name }}</p>
+					<strong>{{ $article->title }}</strong>
+					<p>{{ $article->excerpt }}</p>
+				</article>
+			@endforeach
+		</section>
+		@include('partials.footer')
+	</main>
+@endsection
+
+resources/views/home.blade.php
+
+@extends('layouts.app')
+
+@section('content')
+	<main class="content">
+		<br>
+		<section class="content_main_page">
+			@if($featured)
+				<figure class="content_main_page_center_photo">
+					<a href="{{ route('articles.show', $featured->slug) }}">
+						<img src="{{ asset($featured->image) }}" alt="{{ $featured->title }}">
+					</a>
+				</figure>
+			@endif
+
+			<section class="content_main_page_last_photos">
+				@foreach($articles->take(4) as $item)
+					<article class="photo_item">
+						<a href="{{ route('articles.show', $item->slug) }}">
+							<img src="{{ asset($item->image) }}" alt="{{ $item->title }}">
+							<div class="content_main_page_last_photos_desc">
+								<p class="content_main_page_last_photos_tag"> — {{ $item->category->name }}</p>
+								<a href="{{ route('articles.show', $item->slug) }}" class="photo-caption">{{ $item->title }}</a>
+							</div>
+						</a>
+					</article>
+				@endforeach
+			</section>
+		</section>
+	</main>
+
+	<aside class="optional_page_shop">
+		<div class="optional_page_shop_cont_items">
+			@foreach($products as $product)
+				<a href="{{ route('products.show', $product->slug) }}">
+					<div class="optional_page_shop_item">
+						<img src="{{ asset($product->image) }}" alt="{{ $product->name }}">
+					</div>
+				</a>
+			@endforeach
+		</div>
+	</aside>
+
+	<main class="content">
+		<section class="content_two_page">
+			@foreach($articles as $article)
+				<article class="content_two_page_block" onclick="window.location.href='{{ route('articles.show', $article->slug) }}'" style="cursor: pointer;">
+					<img src="{{ asset($article->image) }}" alt="{{ $article->title }}">
+					<p>— {{ $article->category->name }}</p>
+					<strong>{{ $article->title }}</strong>
+					<p>{{ $article->excerpt }}</p>
+				</article>
+			@endforeach
+		</section>
+		@include('partials.footer')
+	</main>
+@endsection
+
+resources/views/mailing.blade.php
+
+@extends('layouts.app')
+
+@push('styles')
+	<link rel="stylesheet" href="{{ asset('assets/css/fashion.css') }}">
+	<link rel="stylesheet" href="{{ asset('assets/css/mailing.css') }}">
+	<link rel="stylesheet" type="text/css" href="{{ asset('assets/css/article.css') }}">
+@endpush
+
+@section('content')
+	<main class="content">
+		<br>
+		<header class="content_fashion_title">
+			<h2>— Рассылка</h2>
+		</header>
+		
+		<section class="mailing_main_cont">
+			<p>Подпишитесь чтобы быть в тренде</p>
+			<br>
+
+			@if(session('success'))
+				<p style="margin-bottom: 15px; font-weight: bold;">{{ session('success') }}</p>
+			@endif
+
+			@if(session('info'))
+				<p style="margin-bottom: 15px; font-weight: bold;">{{ session('info') }}</p>
+			@endif
+
+			@if($errors->any())
+				<div style="margin-bottom: 15px; color: #d00;">
+					@foreach($errors->all() as $error)
+						<p>{{ $error }}</p>
+					@endforeach
+				</div>
+			@endif
+
+			@if(session()->has('mailing_otp'))
+				<p style="margin-bottom: 10px;">Код отправлен на <strong>{{ session('mailing_otp.email') }}</strong></p>
+				<form action="{{ route('mailing.verify') }}" method="POST">
+					@csrf
+					<input type="text" name="code" placeholder="6-значный код" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" required autofocus>
+					<br>
+					<button type="submit">Подтвердить код</button>
+				</form>
+				<br>
+				<form action="{{ route('mailing.reset') }}" method="POST">
+					@csrf
+					<button type="submit">Указать другой Email</button>
+				</form>
+			@else
+				<form action="{{ route('mailing.send') }}" method="POST">
+					@csrf
+					<input type="email" name="email" value="{{ old('email') }}" placeholder="Email" required>
+					<br>
+					<button type="submit">Получить код подтверждения</button>
+				</form>
+			@endif
+		</section>
+		<br>
+	</main>
+@endsection
+
+resources/views/model_show.blade.php
+
+@extends('layouts.app')
+
+@section('slogan', '.models')
+
+@push('styles')
+	<link rel="stylesheet" href="{{ asset('assets/css/article.css') }}">
+@endpush
+
+@section('content')
+	<main class="content">
+		<article class="article_container">
+			<header class="article_container_title">
+				<h1>{{ $model->name }}</h1>
+				<p> — {{ $model->height }} / {{ $model->weight }}</p>
+			</header>
+			<section class="article_container_optional_news">
+				<figure class="article-image">
+					<img src="{{ asset($model->main_image) }}" alt="{{ $model->name }}">
+				</figure>
+				@if($model->gallery)
+					@foreach($model->gallery as $photo)
+						<figure class="article-image">
+							<img src="{{ asset($photo) }}" alt="{{ $model->name }}">
+						</figure>
+					@endforeach
+				@endif
+			</section>
+		</article>
+		@include('partials.footer')
+	</main>
+@endsection
+
+resources/views/models.blade.php
+
+@extends('layouts.app')
+
+@section('slogan', '.models')
+
+@push('styles')
+	<link rel="stylesheet" href="{{ asset('assets/css/fashion.css') }}">
+	<link rel="stylesheet" href="{{ asset('assets/css/models.css') }}">
+@endpush
+
+@section('content')
+	<main class="content">
+		<header class="content_fashion_title">
+			<h2>— Models</h2>
+		</header>
+		<section class="models_main_cont">
+			@foreach($models as $model)
+				<article class="model_block" onclick="window.location.href='{{ route('models.show', $model->id) }}'" style="cursor: pointer;">
+					<figure class="model_block_img">
+						<img src="{{ asset($model->main_image) }}" alt="{{ $model->name }}">
+					</figure>
+					<div class="model_block_desc">
+						<p>{{ $model->height }}</p>
+						<p>{{ $model->weight }}</p>
+						<p>{{ $model->name }}</p>
+					</div>
+				</article>
+			@endforeach
+		</section>
+		@include('partials.footer')
+	</main>
+@endsection
+
+resources/views/product.blade.php
+
+@extends('layouts.app')
+
+@section('title', $product->name . ' — .backstage')
+
+@push('styles')
+	<link rel="stylesheet" href="{{ asset('assets/css/product_page.css') }}">
+	<link rel="stylesheet" type="text/css" href="{{ asset('assets/css/article.css') }}">
+@endpush
+
+@section('content')
+	<main class="content">
+		<article class="article_container">
+			<header class="article_container_title">
+				<h1>{{ $product->name }}</h1>
+				<form action="{{ route('cart.add', $product->id) }}" method="POST">
+					@csrf
+					<button type="submit">В корзину — ${{ $product->price }}</button>
+				</form>
+			</header>
+
+			@if(session('success'))
+				<p class="shop_flash_message">{{ session('success') }}</p>
+			@endif
+
+			<section class="article_container_main_info">
+				<figure class="article_container_main_info_photos">
+					<img src="{{ asset($product->image) }}" alt="{{ $product->name }}">
+				</figure>
+				<div class="article_container_main_info_text">
+					<p class="article_container_main_info_text_data">
+						{{ $product->category->slug === 'magazines' ? 'Печатное издание · Коллекционный выпуск' : 'Описание' }}
+					</p>
+					<p align="justify" class="article_container_main_info_text_description">{{ $product->description }}</p>
+					<br>
+					@if($product->specs)
+						@foreach($product->specs as $key => $val)
+							<p class="article_container_main_info_text_description"><strong>{{ $key }}:</strong> {{ $val }}</p>
+						@endforeach
+					@endif
+					<p class="article_container_main_info_text_description"><strong>Цена:</strong> ${{ $product->price }}</p>
+				</div>
+			</section>
+
+			@if($product->story)
+				<section class="article_container_optional_news">
+					<div class="interview-dialog">
+						<div class="dialog-entry">
+							<p><strong>{{ $product->category->slug === 'magazines' ? 'Содержание номера и концепция' : 'История создания' }}</strong></p><hr><br>
+							<p>{!! nl2br(e($product->story)) !!}</p>
+						</div>
+					</div>
+				</section>
+			@endif
+			<br>
+			@include('partials.footer')
+		</article>
+	</main>
+@endsection
+
+resources/views/search.blade.php
+
+@extends('layouts.app')
+
+@push('styles')
+	<link rel="stylesheet" href="{{ asset('assets/css/fashion.css') }}">
+@endpush
+
+@section('content')
+	<main class="content">
+		<header class="content_fashion_title">
+			<h2>— Поиск: «{{ $query }}»</h2>
+		</header>
+
+		<section class="content_two_page">
+			@forelse($articles as $article)
+				<a href="{{ route('articles.show', $article->slug) }}">
+					<article class="content_two_page_block">
+						<img src="{{ asset($article->image) }}" alt="{{ $article->title }}">
+						<p>— {{ $article->category->name }}</p>
+						<strong>{{ $article->title }}</strong>
+						<p>{{ $article->excerpt }}</p>
+					</article>
+				</a>
+			@empty
+				<p style="padding: 20px;">По вашему запросу ничего не найдено.</p>
+			@endforelse
+		</section>
+		@include('partials.footer')
+	</main>
+@endsection
+
+resources/views/shop.blade.php
+
+@extends('layouts.app')
+
+@push('styles')
+	<link rel="stylesheet" href="{{ asset('assets/css/fashion.css') }}">
+	<link rel="stylesheet" href="{{ asset('assets/css/shop.css') }}">
+@endpush
+
+@section('content')
+	<main class="content">
+		<header class="content_fashion_title">
+			<h2>— Магазин</h2>
+		</header>
+
+		@if(session('success'))
+			<p class="shop_flash_message">{{ session('success') }}</p>
+		@endif
+
+		<aside class="optional_page_shop">
+			<header class="content_fashion_title">
+				<h2>Глянцевые журналы</h2>
+			</header>
+			<section class="optional_page_shop_cont_items">
+				@foreach($magazines as $item)
+					<article class="optional_page_shop_item">
+						<img src="{{ asset($item->image) }}" alt="{{ $item->name }}" class="shop_product_clickable" onclick="window.location.href='{{ route('products.show', $item->slug) }}'">
+						<p>{{ $item->price }}$</p>
+						<form action="{{ route('cart.add', $item->id) }}" method="POST" class="shop_cart_form">
+							@csrf
+							<button type="submit">В корзину</button>
+						</form>
+					</article>
+				@endforeach
+			</section>
+
+			<header class="content_fashion_title">
+				<h2>Clothes</h2>
+			</header>
+			<section class="optional_page_shop_cont_items">
+				@foreach($clothes as $item)
+					<article class="optional_page_shop_item">
+						<img src="{{ asset($item->image) }}" alt="{{ $item->name }}" class="shop_product_clickable" onclick="window.location.href='{{ route('products.show', $item->slug) }}'">
+						<div class="shop_item_info">
+							<p class="shop_item_title">{{ $item->name }}</p>
+							<p>{{ $item->price }}$</p>
+						</div>
+						<form action="{{ route('cart.add', $item->id) }}" method="POST" class="shop_cart_form">
+							@csrf
+							<button type="submit">В корзину</button>
+						</form>
+					</article>
+				@endforeach
+			</section>
+		</aside>
+		<br>
+		@include('partials.footer')
+	</main>
+@endsection
+
+resources/views/admin/dashboard.blade.php
+
+@extends('layouts.app')
+
+@section('title', 'Админ-панель — .backstage')
+
+@push('styles')
+	<link rel="stylesheet" href="{{ asset('assets/css/fashion.css') }}">
+	<link rel="stylesheet" href="{{ asset('assets/css/admin.css') }}">
+@endpush
+
+@section('content')
+	<main class="content">
+		<header class="content_fashion_title admin_header">
+			<h2>— Панель управления (.backstage)</h2>
+			<form action="{{ route('admin.logout') }}" method="POST">
+				@csrf
+				<button type="submit" class="admin_btn_outline">Выйти</button>
+			</form>
+		</header>
+
+		@if(session('success'))
+			<p class="admin_success">{{ session('success') }}</p>
+		@endif
+
+		@if($errors->any())
+			<div class="admin_error">
+				@foreach($errors->all() as $err)
+					<p>{{ $err }}</p>
+				@endforeach
+			</div>
+		@endif
+
+		<section class="admin_section" style="margin-bottom: 24px;">
+			<form action="{{ route('admin.dashboard') }}" method="GET" style="display: flex; gap: 10px; align-items: center;">
+				<input type="text" name="search" value="{{ $search ?? '' }}" placeholder="Поиск по статьям, моделям, товарам, заказам, email..." class="admin_input" style="margin-bottom: 0; flex: 1;">
+				<button type="submit" class="admin_btn">Найти</button>
+				@if(!empty($search))
+					<a href="{{ route('admin.dashboard') }}">
+						<button type="button" class="admin_btn_outline">Сбросить</button>
+					</a>
+				@endif
+			</form>
+		</section>
+
+		<div class="admin_grid">
+			<section class="admin_card">
+				<h3>Добавить статью</h3>
+				<form action="{{ route('admin.articles.store') }}" method="POST" enctype="multipart/form-data" class="admin_form">
+					@csrf
+					<input type="text" name="title" placeholder="Заголовок статьи (до 80 символов)" maxlength="80" class="admin_input" required>
+					<input type="text" name="category" value="Мода" placeholder="Категория" class="admin_input" required>
+					<input type="text" name="excerpt" placeholder="Краткий анонс" class="admin_input" required>
+					<textarea name="content" placeholder="Полный текст статьи" rows="4" class="admin_input" required></textarea>
+					<textarea name="authors" placeholder="Авторы (каждый с новой строки, например:&#10;Текст: Редакция .backstage&#10;Фотография: Иван Иванов)" rows="3" class="admin_input"></textarea>
+					<input type="file" name="image" accept="image/*" class="admin_input" required>
+					<label class="admin_checkbox"><input type="checkbox" name="is_featured"> Главный баннер на главной</label>
+					<button type="submit" class="admin_btn">Опубликовать</button>
+				</form>
+			</section>
+
+			<section class="admin_card">
+				<h3>Добавить товар в магазин</h3>
+				<form action="{{ route('admin.products.store') }}" method="POST" enctype="multipart/form-data" class="admin_form">
+					@csrf
+					<input type="text" name="name" placeholder="Название товара" class="admin_input" required>
+					<select name="category" class="admin_input" required>
+						<option value="clothes">Clothes (Одежда)</option>
+						<option value="magazines">Magazines (Журналы)</option>
+					</select>
+					<input type="number" name="price" placeholder="Цена ($)" min="1" step="1" class="admin_input" required>
+					<textarea name="description" placeholder="Описание товара" rows="4" class="admin_input" required></textarea>
+					<input type="file" name="image" accept="image/*" class="admin_input" required>
+					<button type="submit" class="admin_btn">Добавить товар</button>
+				</form>
+			</section>
+
+			<section class="admin_card">
+				<h3>Добавить модель</h3>
+				<form action="{{ route('admin.models.store') }}" method="POST" enctype="multipart/form-data" class="admin_form">
+					@csrf
+					<input type="text" name="name" placeholder="Имя модели" class="admin_input" required>
+					<input type="text" name="height" placeholder="Рост (например 6'1&quot;)" class="admin_input" required>
+					<input type="text" name="weight" placeholder="Вес (например 60kg)" class="admin_input" required>
+					<input type="file" name="main_image" accept="image/*" class="admin_input" required>
+					<button type="submit" class="admin_btn">Добавить модель</button>
+				</form>
+			</section>
+
+			<section class="admin_card">
+				<h3>Добавить администратора</h3>
+				<form action="{{ route('admin.users.store') }}" method="POST" class="admin_form">
+					@csrf
+					<input type="text" name="name" placeholder="Имя редактора" class="admin_input" required>
+					<input type="email" name="email" placeholder="Email для входа" class="admin_input" required>
+					<input type="password" name="password" placeholder="Пароль (минимум 8 символов)" minlength="8" class="admin_input" required>
+					<button type="submit" class="admin_btn">Создать доступ</button>
+				</form>
+			</section>
+		</div>
+
+		<section class="admin_section">
+			<h3>Заказы покупателей ({{ $orders->total() }})</h3>
+			<div class="admin_table_wrap">
+				<table class="admin_table">
+					<thead>
+						<tr>
+							<th>ID</th>
+							<th>Клиент</th>
+							<th>Контакты</th>
+							<th>Адрес</th>
+							<th>Товары</th>
+							<th>Сумма</th>
+						</tr>
+					</thead>
+					<tbody>
+						@forelse($orders as $order)
+							<tr>
+								<td>#{{ $order->id }}</td>
+								<td>{{ $order->customer_name }}</td>
+								<td>{{ $order->customer_email }} / {{ $order->customer_phone }}</td>
+								<td>{{ $order->address }}</td>
+								<td>
+									@foreach($order->items as $item)
+										<div>{{ $item['name'] }} (x{{ $item['quantity'] }})</div>
+									@endforeach
+								</td>
+								<td><strong>{{ $order->total_price }}$</strong></td>
+							</tr>
+						@empty
+							<tr><td colspan="6">{{ !empty($search) ? 'Ничего не найдено.' : 'Заказов пока нет.' }}</td></tr>
+						@endforelse
+					</tbody>
+				</table>
+			</div>
+			{{ $orders->links() }}
+		</section>
+
+		<section class="admin_section">
+			<h3>Подписчики рассылки ({{ $subscribers->total() }})</h3>
+			<div class="admin_tags">
+				@forelse($subscribers as $sub)
+					<span class="admin_tag">{{ $sub->email }}</span>
+				@empty
+					<p>{{ !empty($search) ? 'Ничего не найдено.' : 'Подписчиков пока нет.' }}</p>
+				@endforelse
+			</div>
+			{{ $subscribers->links() }}
+		</section>
+
+		<section class="admin_section">
+			<h3>Управление статьями ({{ $articles->total() }})</h3>
+			<div class="admin_table_wrap">
+				<table class="admin_table">
+					<tbody>
+						@forelse($articles as $article)
+							<tr>
+								<td>{{ $article->title }}</td>
+								<td class="admin_col_cat">{{ $article->category->name }}</td>
+								<td class="admin_actions" style="display: flex; gap: 8px; justify-content: flex-end;">
+									<a href="{{ route('admin.articles.edit', $article->id) }}">
+										<button type="button" class="admin_btn_outline">Редактировать</button>
+									</a>
+									<form action="{{ route('admin.articles.delete', $article->id) }}" method="POST">
+										@csrf
+										@method('DELETE')
+										<button type="submit" class="admin_btn_danger">Удалить</button>
+									</form>
+								</td>
+							</tr>
+						@empty
+							<tr><td colspan="3">{{ !empty($search) ? 'Ничего не найдено.' : 'Статей пока нет.' }}</td></tr>
+						@endforelse
+					</tbody>
+				</table>
+			</div>
+			{{ $articles->links() }}
+		</section>
+
+		<section class="admin_section">
+			<h3>Управление товарами ({{ $products->total() }})</h3>
+			<div class="admin_table_wrap">
+				<table class="admin_table">
+					<tbody>
+						@forelse($products as $product)
+							<tr>
+								<td>{{ $product->name }}</td>
+								<td class="admin_col_cat">{{ $product->price }}$</td>
+								<td class="admin_actions">
+									<form action="{{ route('admin.products.delete', $product->id) }}" method="POST">
+										@csrf
+										@method('DELETE')
+										<button type="submit" class="admin_btn_danger">Удалить</button>
+									</form>
+								</td>
+							</tr>
+						@empty
+							<tr><td colspan="3">{{ !empty($search) ? 'Ничего не найдено.' : 'Товаров пока нет.' }}</td></tr>
+						@endforelse
+					</tbody>
+				</table>
+			</div>
+			{{ $products->links() }}
+		</section>
+
+		<section class="admin_section">
+			<h3>Управление моделями ({{ $models->total() }})</h3>
+			<div class="admin_table_wrap">
+				<table class="admin_table">
+					<tbody>
+						@forelse($models as $model)
+							<tr>
+								<td>{{ $model->name }}</td>
+								<td class="admin_col_cat">{{ $model->height }} / {{ $model->weight }}</td>
+								<td class="admin_actions">
+									<form action="{{ route('admin.models.delete', $model->id) }}" method="POST">
+										@csrf
+										@method('DELETE')
+										<button type="submit" class="admin_btn_danger">Удалить</button>
+									</form>
+								</td>
+							</tr>
+						@empty
+							<tr><td colspan="3">{{ !empty($search) ? 'Ничего не найдено.' : 'Моделей пока нет.' }}</td></tr>
+						@endforelse
+					</tbody>
+				</table>
+			</div>
+			{{ $models->links() }}
+		</section>
+	</main>
+@endsection
+
+resources/views/admin/edit_article.blade.php
+
+@extends('layouts.app')
+
+@section('title', 'Редактирование статьи — .backstage')
+
+@push('styles')
+	<link rel="stylesheet" href="{{ asset('assets/css/fashion.css') }}">
+	<link rel="stylesheet" href="{{ asset('assets/css/admin.css') }}?v={{ time() }}">
+@endpush
+
+@section('content')
+	<main class="content">
+		<header class="content_fashion_title admin_header">
+			<h2>— Редактирование статьи</h2>
+			<a href="{{ route('admin.dashboard') }}">
+				<button type="button" class="admin_btn_outline">Назад в панель</button>
+			</a>
+		</header>
+
+		@if($errors->any())
+			<div class="admin_error">
+				@foreach($errors->all() as $err)
+					<p>{{ $err }}</p>
+				@endforeach
+			</div>
+		@endif
+
+		<section class="admin_card admin_edit_box">
+			<form action="{{ route('admin.articles.update', $article->id) }}" method="POST" enctype="multipart/form-data" class="admin_form">
+				@csrf
+				@method('PUT')
+
+				<label class="admin_label">Заголовок (максимум 80 символов)</label>
+				<input type="text" name="title" value="{{ old('title', $article->title) }}" maxlength="80" class="admin_input" required>
+
+				<label class="admin_label">Категория</label>
+				<input type="text" name="category" value="{{ old('category', $article->category->name) }}" class="admin_input" required>
+
+				<label class="admin_label">Краткий анонс</label>
+				<input type="text" name="excerpt" value="{{ old('excerpt', $article->excerpt) }}" class="admin_input" required>
+
+				<label class="admin_label">Полный текст статьи</label>
+				<textarea name="content" rows="12" class="admin_input" required>{{ old('content', $article->content) }}</textarea>
+
+				<label class="admin_label">Авторы (формат: Роль: Имя, каждый с новой строки)</label>
+				<textarea name="authors" rows="4" class="admin_input" placeholder="Текст: Редакция .backstage">{{ old('authors', collect($article->authors ?? [])->map(fn($person, $role) => "{$role}: {$person}")->implode("\n")) }}</textarea>
+
+				<label class="admin_label">Текущая обложка</label>
+				<img src="{{ asset($article->image) }}" alt="{{ $article->title }}" class="admin_preview_img">
+
+				<label class="admin_label">Заменить обложку (необязательно)</label>
+				<input type="file" name="image" accept="image/*" class="admin_input">
+
+				<label class="admin_checkbox">
+					<input type="checkbox" name="is_featured" {{ $article->is_featured ? 'checked' : '' }}>
+					Главный баннер на главной
+				</label>
+
+				<button type="submit" class="admin_btn">Сохранить изменения</button>
+			</form>
+		</section>
+	</main>
+@endsection
+
+resources/views/admin/login.blade.php
+
+@extends('layouts.app')
+
+@section('title', 'Вход в систему — .backstage')
+
+@push('styles')
+	<link rel="stylesheet" href="{{ asset('assets/css/fashion.css') }}">
+	<link rel="stylesheet" href="{{ asset('assets/css/admin.css') }}">
+@endpush
+
+@section('content')
+	<main class="content">
+		<header class="content_fashion_title">
+			<h2>— Авторизация редакции</h2>
+		</header>
+
+		<section class="admin_login_box">
+			@error('email')
+				<p class="admin_error">{{ $message }}</p>
+			@enderror
+
+			<form action="{{ route('admin.login.post') }}" method="POST" class="admin_form">
+				@csrf
+				<input type="email" name="email" value="{{ old('email') }}" placeholder="Email администратора" class="admin_input" required>
+				<input type="password" name="password" placeholder="Пароль" class="admin_input" required>
+				<button type="submit" class="admin_btn">Войти в панель</button>
+			</form>
+		</section>
+	</main>
+@endsection
+
+resources/views/errors/403.blade.php
+
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>error</title>
+	<link rel="stylesheet" type="text/css" href="/assets/css/config.css">
+	<link rel="stylesheet" type="text/css" href="/assets/css/errors.css">
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Alan+Sans:wght@300..900&display=swap" rel="stylesheet">
+</head>
+<body>
+	<p>403</p>
+	<p>Доступ заблокирован</p>
+	<a href="/">back to .backstage</a>
+</body>
+</html>
+resources/views/errors/404.blade.php
+
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>error</title>
+	<link rel="stylesheet" type="text/css" href="/assets/css/config.css">
+	<link rel="stylesheet" type="text/css" href="/assets/css/errors.css">
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Alan+Sans:wght@300..900&display=swap" rel="stylesheet">
+</head>
+<body>
+	<p>404</p>
+	<p>Страница не найдена</p>
+	<a href="/">back to .backstage</a>
+</body>
+</html>
+resources/views/layouts/app.blade.php
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta name="csrf-token" content="{{ csrf_token() }}">
+	<title>@yield('title', '.backstage')</title>
+	<link rel="stylesheet" type="text/css" href="{{ asset('assets/css/nav.css') }}">
+	<link rel="stylesheet" href="{{ asset('assets/css/config.css') }}">
+	<link rel="stylesheet" href="{{ asset('assets/css/index.css') }}">
+	@stack('styles')
+	<link rel="preconnect" href="https://googleapis.com">
+	<link rel="preconnect" href="https://gstatic.com" crossorigin>
+	<link href="https://googleapis.com" rel="stylesheet">
+</head>
+<body>
+	<div class="background_nav"></div>
+	<nav class="main_menu" id="main_menu">
+		<div class="main_menu_content">
+			<a href="{{ route('home') }}"><button class="menu-item">.Новости</button></a>
+			<a href="{{ route('fashion') }}"><button class="menu-item">.Мода</button></a>
+			<a href="{{ route('models.index') }}"><button class="menu-item">.Модели</button></a>
+			<a href="{{ route('shop.index') }}"><button class="menu-item">.Магазин</button></a>
+			<a href="{{ route('mailing.index') }}"><button class="menu-item">.Рассылка</button></a>
+		</div>
+	</nav>
+
+	<section class="search_menu" id="search_menu">
+		<div class="search_content">
+			<h1 class="logo search-logo">.backstage <span class="logo-slogan">@yield('slogan', 'magazine')</span></h1>
+			<form class="search-form" action="{{ route('search') }}" method="GET">
+				<input type="search" name="q" value="{{ request('q') }}" placeholder="Поиск в .backstage-magazine" required minlength="2" maxlength="100">
+			</form>
+		</div>
+	</section>
+
+	<nav id="nav">
+		<div class="nav_left">
+			<button onclick="openMainMenu()">Меню</button>
+			<button onclick="openSearchMenu()">Поиск</button>
+		</div>
+		<div class="nav_center">
+			<h1 class="logo" onclick="window.location.href='{{ route('home') }}'" style="cursor: pointer;">.backstage <p class="logo-slogan">@yield('slogan', 'magazine')</p></h1>
+		</div>
+		<div class="nav_right">
+			<a href="{{ route('cart.index') }}">
+				<button>Корзина ({{ count(session('cart', [])) }})</button>
+			</a>
+		</div>
+	</nav>
+
+	@yield('content')
+
+	<button id="scrollToTop" class="scroll-to-top" aria-label="Наверх">↑</button>
+
+	<script src="{{ asset('assets/js/liquid-glass-nav.js') }}?v={{ time() }}"></script> 
+	<script src="{{ asset('assets/js/index.js') }}"></script>
+
+	@stack('scripts')
+</body>
+</html>
+
+resources/views/partials/footer.blade.php
+
+<footer>
+	<div>
+		<a href="{{ route('fashion') }}">Мода ·</a>
+		<a href="{{ route('models.index') }}">Модели ·</a>
+		<a href="{{ route('shop.index') }}">Магазин ·</a>
+		<a href="{{ route('mailing.index') }}">Рассылка</a>
+	</div>
+	<h2 class="logo">Your .backstage <p class="logo-slogan">magazine</p></h2>
+</footer>
+
+public/assets/css/about.css
+
+
+
+.content_about{
+	width: 100%;
+	min-height: 300px;
+	background-color: white;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+
+}
+.content_about p{
+	color: black;
+}
+.content_about_photo {
+	width: 300px;
+	object-fit: cover;
+
+}
+.content_about_text{
+	width: 300px;
+	height: 100%;
+}
+public/assets/css/admin.css
+
+.admin_header{
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+}
+
+.admin_login_box{
+	max-width: 420px;
+	margin: 40px auto;
+	padding: 30px;
+	border: 1px solid #000;
+}
+
+.admin_grid{
+	display: grid;
+	grid-template-columns: repeat(2, 1fr);
+	gap: 20px;
+	margin-top: 20px;
+}
+
+.admin_card{
+	border: 1px solid #000;
+	padding: 20px;
+}
+
+.admin_card h3{
+	margin-bottom: 15px;
+	font-size: 20px;
+}
+
+.admin_form{
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.admin_input{
+	padding: 10px;
+	border: 1px solid #000;
+	background: transparent;
+	font-family: inherit;
+	font-size: 14px;
+}
+
+.admin_checkbox{
+	font-size: 14px;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.admin_btn{
+	padding: 12px;
+	background: #000;
+	color: #fff;
+	border: 1px solid #000;
+	cursor: pointer;
+	text-transform: uppercase;
+	transition: 0.3s;
+}
+
+.admin_btn:hover{
+	background: #fff;
+	color: #000;
+}
+
+.admin_btn_outline{
+	padding: 8px 18px;
+	background: transparent;
+	color: #000;
+	border: 1px solid #000;
+	cursor: pointer;
+}
+
+.admin_btn_danger{
+	padding: 6px 12px;
+	background: #d00;
+	color: #fff;
+	border: none;
+	cursor: pointer;
+}
+
+.admin_section{
+	margin-top: 40px;
+}
+
+.admin_section h3{
+	margin-bottom: 15px;
+	font-size: 22px;
+}
+
+.admin_table{
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.admin_table th, .admin_table td{
+	border: 1px solid #000;
+	padding: 10px;
+	text-align: left;
+	font-size: 14px;
+}
+
+.admin_actions{
+	width: 100px;
+	text-align: center;
+}
+
+.admin_tags{
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+
+.admin_tag{
+	border: 1px solid #000;
+	padding: 6px 12px;
+	font-size: 14px;
+}
+
+.admin_success{
+	padding: 12px;
+	background: #000;
+	color: #fff;
+	margin: 15px 0;
+}
+
+.admin_error{
+	color: #d00;
+	margin-bottom: 15px;
+}
+
+@media (max-width: 900px){
+	.admin_grid{
+		grid-template-columns: 1fr;
+	}
+}
+
+.admin_edit_box{
+	max-width: 800px;
+	margin: 24px auto;
+}
+
+.admin_label{
+	font-size: 13px;
+	font-weight: 700;
+	text-transform: uppercase;
+	margin-top: 6px;
+}
+
+.admin_preview_img{
+	width: 180px;
+	height: 120px;
+	object-fit: cover;
+	border: 1px solid #000;
+}
+
+.admin_actions_wide{
+	width: 220px;
+	text-align: center;
+}
+
+.admin_btn_group{
+	display: flex;
+	gap: 8px;
+	justify-content: center;
+}
+
+.admin_btn_edit{
+	padding: 7px 14px;
+	background: #fff;
+	color: #000;
+	border: 1px solid #000;
+	cursor: pointer;
+	font-family: inherit;
+	font-size: 13px;
+	transition: 0.2s;
+}
+
+.admin_btn_edit:hover{
+	background: #000;
+	color: #fff;
+}
+
+/* Фикс ширины столбца с кнопками в таблице статей */
+.admin_actions {
+	width: auto;
+	min-width: 220px;
+	white-space: nowrap;
+}
+
+.admin_col_cat {
+	white-space: nowrap;
+	width: 120px;
+}
+
+/* Фикс гигантских SVG-стрелок пагинации Laravel */
+nav[role="navigation"] {
+	margin-top: 16px;
+}
+
+nav[role="navigation"] svg {
+	width: 16px;
+	height: 16px;
+	vertical-align: middle;
+}
+
+nav[role="navigation"] > div:first-child {
+	display: none;
+}
+
+nav[role="navigation"] > div:last-child {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 12px;
+	font-size: 14px;
+}
+
+nav[role="navigation"] a,
+nav[role="navigation"] span[aria-current="page"] span,
+nav[role="navigation"] span[aria-disabled="true"] span {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 6px 12px;
+	border: 1px solid #000;
+	font-size: 14px;
+	text-decoration: none;
+}
+
+nav[role="navigation"] span[aria-current="page"] span {
+	background: #000;
+	color: #fff;
+}
+
+public/assets/css/article.css
+
+.article_container{
+	width: 100%;
+	min-height: 300px;
+}
+
+.article_container_title{
+	width: 100%;
+	min-height: 120px;
+	background-color: #000000;
+	color: #ffffff;
+	padding: 28px 32px;
+	margin: 0 auto 24px auto;
+	box-sizing: border-box;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 20px;
+}
+
+.article_container_title h1{
+	font-size: clamp(24px, 2.8vw, 40px);
+	line-height: 1.18;
+	color: #ffffff;
+	margin: 0;
+}
+
+.article_container_title p{
+	font-size: 20px;
+	color: #ffffff;
+	white-space: nowrap;
+	flex-shrink: 0;
+	margin: 0;
+}
+
+.article_container_title button{
+	padding: 12px 24px;
+	background-color: #ffffff;
+	color: #000000;
+	border: 1px solid #ffffff;
+	cursor: pointer;
+	font-family: inherit;
+	font-size: 14px;
+	text-transform: uppercase;
+	white-space: nowrap;
+	flex-shrink: 0;
+	transition: 0.3s;
+}
+
+.article_container_title button:hover{
+	background-color: #000000;
+	color: #ffffff;
+}
+
+.article_container_main_info{
+	width: 100%;
+	min-height: 200px;
+	padding: 10px 0px 10px 0px;
+	display: grid;
+	grid-template-columns: repeat(2, 1fr);
+}
+
+.article_container_main_info_photos{
+	width: 100%;
+	height: 100%;
+	display: flex;
+}
+
+.article_container_main_info_photos img{
+	width: 90%;
+	object-fit: cover;
+}
+
+.article_container_main_info_text{
+	width: 100%;
+	height: 100%;
+}
+
+.article_container_main_info_text_data{
+	font-weight: bold;
+}
+
+.article_container_main_info_text_description{
+	font-weight: 350;
+	font-size: 24px;
+}
+
+.article_container_main_info_authors a{
+	text-decoration: underline;
+	font-weight: 350;
+	font-size: 14px;
+}
+
+.article_container_main_info_authors p{
+	font-weight: 350;
+	font-size: 14px;
+}
+
+.article_container_optional_news{
+	width: 100%;
+	min-height: 200px;
+	margin: 24px auto 0 auto;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+}
+
+.article-image {
+	margin: 48px 0;
+	text-align: center;
+}
+
+.article-image img {
+	width: 90%;
+	height: auto;
+	max-width: 720px;
+	object-fit: cover;
+}
+
+.interview-dialog {
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+}
+
+.dialog-entry p {
+	margin: 0;
+	font-size: 18px;
+	font-weight: 350;
+}
+
+.speaker strong {
+	font-weight: 700;
+}
+
+@media (max-width: 768px) {
+	.article-title {
+		font-size: 32px;
+	}
+	.article-content {
+		font-size: 17px;
+	}
+	.article-image {
+		margin: 32px 0;
+	}
+}
+
+@media screen and (max-width: 740px){
+	.article_container_main_info{
+		grid-template-columns: repeat(1, 1fr);
+	}
+	.article_container_main_info_text_description, .article_container_main_info_authors{
+		padding: 10px;
+	}
+	.article_container_title{
+		flex-direction: column;
+		align-items: flex-start;
+		padding: 20px;
+		gap: 12px;
+	}
+	.article_container_title h1{
+		font-size: 22px;
+	}
+	.article_container_title p{
+		font-size: 16px;
+	}
+	.article_container_main_info_text_data{
+		display: flex;
+		justify-content: center;
+		margin-top: 15px;
+	}
+}
+
+public/assets/css/cart.css
+
+.cart_empty_block{
+	padding: 40px 0;
+}
+
+.cart_empty_text{
+	margin-bottom: 20px;
+}
+
+.cart_checkout_section{
+	margin-top: 40px;
+}
+
+.cart_errors{
+	color: #d00;
+	margin-bottom: 15px;
+}
+
+.cart_checkout_form{
+	display: flex;
+	flex-direction: column;
+	gap: 15px;
+	max-width: 500px;
+	margin-top: 20px;
+}
+
+.cart_input{
+	padding: 12px;
+	border: 1px solid #000;
+	background: transparent;
+	font-family: inherit;
+	font-size: 16px;
+}
+
+.cart_btn_primary{
+	padding: 14px 24px;
+	background: #000;
+	color: #fff;
+	border: 1px solid #000;
+	cursor: pointer;
+	font-family: inherit;
+	text-transform: uppercase;
+	transition: 0.3s;
+}
+
+.cart_btn_primary:hover{
+	background: #fff;
+	color: #000;
+}
+
+public/assets/css/config.css
+
+
+
+* {
+  padding: 0;
+  margin: 0;
+  font-size: 16px;
+  color: black;
+  font-family: "Alan Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+}
+
+
+
+
+body {
+  background-color: white;
+}
+
+a {
+  color: black;
+  text-decoration: none;
+}
+
+a:hover {
+  opacity: 0.8;
+  transition: 0.3s;
+  cursor: pointer;
+}
+
+.scroll-to-top {
+  position: fixed;
+  bottom: 30px;
+  right: 30px;
+  width: 50px;
+  height: 50px;
+  background: black;
+  color: white;
+  border: none;
+  border-radius: 50%;
+  font-size: 20px;
+  font-weight: bold;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(20px);
+  transition: all 0.4s ease;
+  z-index: 900;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+}
+
+.scroll-to-top.visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.scroll-to-top:hover {
+  background: white;
+  color: black;
+}
+public/assets/css/errors.css
+
+
+
+body{
+	background-color: black;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	flex-direction: column;
+}
+
+
+p{
+	color: white;
+	font-size: 42px;
+}
+
+a{
+	color: white;
+	font-size: 42px;
+	text-decoration: underline;
+}
+public/assets/css/fashion.css
+
+
+
+.content_fashion_title{
+	width: 100%;
+	height: 100px;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	text-align: center;
+	background-color: black;
+	margin: 0 auto;
+}
+
+.content_fashion_title h2{
+	color: white;
+	font-size: 32px;	
+}
+
+.content_main_page_fashion{
+	width: 100%;
+	min-height: 300px;
+	margin: 10px auto;
+}
+.content_main_page_fashion img{
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+public/assets/css/index.css
+
+
+
+.background_nav{
+	width: 100%;
+	height: 85px;
+	top: 0;
+	background-color: black;
+	position: absolute;
+}
+
+
+.logo{
+	color: white;
+	font-size: 52px;
+	display: flex;
+	justify-content: center;
+	align-items: end;
+
+}
+.logo-slogan{
+	color: white;
+	font-size: 18px;
+	margin-left: 5px;
+}
+
+
+
+.content{
+	width: 70%;
+	max-height: 1200px;
+	min-height: 500px;
+	margin: 20px auto;
+
+}
+.content_main_page{
+	width: 100%;
+	height: fit-content;
+	display: flex;
+}
+
+.content_main_page_center_photo{
+	width: 70%;
+	height: 100%;
+}
+.content_main_page_center_photo img{
+	width: 100%;
+	height:500px;
+	object-fit: cover;
+}
+
+.content_main_page_last_photos{
+		width: 30%;
+
+  	display: grid;
+  	grid-template-columns: repeat(1, 1fr);
+  	gap: 10px;
+  	padding: 0px 10px 0px 10px;
+  	
+}
+
+.photo_item{
+	display: flex;
+}
+.photo_item img{
+	width: 140px;
+	height: 100%;
+  object-fit: cover;
+
+
+}
+
+
+.photo-caption {
+  color: black;
+  padding: 20px;
+  text-decoration: none;
+  display: flex;
+
+}
+
+
+.content_two_page{
+	width: 100%;
+	min-height: 300px;
+	margin: 30px auto;
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 30px;
+}
+
+.content_two_page_block{
+	width: 100%;
+	min-height: 200px ;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	text-align: center;
+
+}
+.content_two_page_block img{
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+
+
+
+
+.search_menu {
+	position: fixed;
+	top: 0;
+	left: 0;
+	width: 100vw;
+	height: 100vh;
+	background-color: black;
+	opacity: 0;
+	visibility: hidden;
+	z-index: 1000;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	transition: opacity 0.5s ease, visibility 0.5s ease;
+}
+
+.search_menu.active {
+	opacity: 1;
+	visibility: visible;
+}
+
+.search_content {
+	text-align: center;
+	max-width: 600px;
+	width: 90%;
+	position: relative;
+}
+
+.search-logo {
+	color: white;
+	font-size: 48px;
+	margin-bottom: 30px;
+	opacity: 0;
+	transform: translateY(-30px);
+	transition: opacity 0.5s ease 0.2s, transform 0.5s ease 0.2s;
+}
+
+.search_menu.active .search-logo {
+	opacity: 1;
+	transform: translateY(0);
+}
+
+.logo-slogan {
+	font-size: 18px;
+	margin-left: 6px;
+	color: white;
+	font-weight: 300;
+}
+
+.search-form {
+	position: relative;
+	width: 100%;
+}
+
+.search-form input {
+	width: 100%;
+	padding: 20px 50px 20px 20px;
+	font-size: 20px;
+	border: none;
+	outline: none;
+	background: white;
+	border-radius: 4px;
+	box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+}
+
+.search-close {
+	position: absolute;
+	right: 15px;
+	top: 50%;
+	transform: translateY(-50%);
+	background: none;
+	border: none;
+	font-size: 32px;
+	color: #333;
+	cursor: pointer;
+	width: 36px;
+	height: 36px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	transition: background 0.2s;
+}
+
+.search-close:hover {
+	background: #f0f0f0;
+}
+
+
+.search-form input::placeholder {
+	text-align: center;
+}
+
+
+
+.content_main_page_last_photos_desc a{
+	margin: 0;
+	padding: 0px 0px 0px 10px;
+}
+
+
+.main_menu {
+	position: fixed;
+	top: 0;
+	left: 0;
+	width: 100vw;
+	height: 100vh;
+	background-color: black;
+	opacity: 0;
+	visibility: hidden;
+	z-index: 1100; 
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	transition: opacity 0.5s ease, visibility 0.5s ease;
+}
+
+.main_menu.active {
+	opacity: 1;
+	visibility: visible;
+}
+
+.main_menu_content {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 12px;
+}
+
+.menu-item {
+	background: white;
+	color: black;
+	border: 1px solid black;
+	font-family: 'Alan Sans', sans-serif;
+	font-size: 32px;
+	font-weight: 700;
+	padding: 20px 40px;
+	width: 300px;
+	text-align: center;
+	cursor: pointer;
+	opacity: 0;
+	transform: translateY(-20px);
+	transition: 
+		opacity 0.4s ease,
+		transform 0.4s ease,
+		background 0.3s,
+		color 0.3s,
+		border-color 0.3s;
+}
+
+
+.main_menu.active .menu-item:nth-child(1) { opacity: 1; transform: translateY(0); transition-delay: 0.1s; }
+.main_menu.active .menu-item:nth-child(2) { opacity: 1; transform: translateY(0); transition-delay: 0.2s; }
+.main_menu.active .menu-item:nth-child(3) { opacity: 1; transform: translateY(0); transition-delay: 0.3s; }
+.main_menu.active .menu-item:nth-child(4) { opacity: 1; transform: translateY(0); transition-delay: 0.4s; }
+.main_menu.active .menu-item:nth-child(5) { opacity: 1; transform: translateY(0); transition-delay: 0.5s; }
+
+
+
+.content_logo_page{
+	width: 100%;
+	min-height: 400px;
+	position: relative;
+}
+.content_logo_page img{
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+.content_logo_page_logo{
+	position: absolute;
+	top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+	font-size: 120px;
+	color: white;
+}
+
+.scroll{
+	z-index: 999;
+	position: fixed;
+	bottom: 20px;
+  left: 50%;
+  transform: translate(-50%);
+  width: 50px;
+  height: 50px;
+}
+.scroll img{
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+
+.optional_page_shop{
+	width: 100%;
+	min-height: 200px;
+	background-color: black;
+	margin: 0 auto;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+}
+.optional_page_shop_cont_items{
+	width: 70%;
+	margin: 0px auto;
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 10px;
+	padding: 10px 0px 10px 0px;
+}
+.optional_page_shop img{
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+.optional_page_shop_item{
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+}
+
+
+
+
+
+.content_main_page{
+	width: 100%;
+	height: 500px;
+	display: flex;
+	align-items: stretch;
+	overflow: hidden;
+}
+
+.content_main_page_center_photo{
+	width: 70%;
+	height: 100%;
+	margin: 0;
+}
+
+.content_main_page_center_photo a{
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.content_main_page_center_photo img{
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
+}
+
+.content_main_page_last_photos{
+	width: 30%;
+	height: 100%;
+	display: grid;
+	grid-template-rows: repeat(4, minmax(0, 1fr));
+	gap: 10px;
+	padding: 0px 0px 0px 10px;
+	box-sizing: border-box;
+}
+
+.photo_item{
+	display: flex;
+	height: 100%;
+	overflow: hidden;
+}
+
+.photo_item > a{
+	display: flex;
+	width: 100%;
+	height: 100%;
+	text-decoration: none;
+	color: inherit;
+}
+
+.photo_item img{
+	width: 140px;
+	height: 100%;
+	object-fit: cover;
+	flex-shrink: 0;
+	display: block;
+}
+
+.photo-caption {
+	color: black;
+	padding: 0px 0px 0px 10px;
+	text-decoration: none;
+	display: flex;
+	font-size: 14px;
+	line-height: 1.2;
+}
+
+
+.content_two_page{
+	width: 100%;
+	min-height: 300px;
+	margin: 30px auto;
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 30px;
+	align-items: start;
+}
+
+.content_two_page_block{
+	width: 100%;
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-start;
+	align-items: center;
+	text-align: center;
+}
+
+.content_two_page_block img{
+	width: 100%;
+	height: 260px;
+	object-fit: cover;
+	display: block;
+}
+
+.content_two_page_block p{
+	margin-top: 8px;
+	display: -webkit-box;
+	
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
+
+.content_two_page_block strong{
+	margin-top: 6px;
+	min-height: 44px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+
+
+@media screen and (max-width: 1000px){
+	#nav{
+		width: 100%;
+		padding: 0 15px;
+		box-sizing: border-box;
+	}
+
+	.content{
+		width: 90%;
+		max-height: none;
+	}
+
+	.content_main_page{
+		width: 100%;
+		height: auto;
+		display: flex;
+		flex-direction: column;
+		overflow: visible;
+	}
+
+	.content_main_page_center_photo{
+		width: 100%;
+		height: 320px;
+	}
+
+	.content_main_page_center_photo img{
+		height: 100%;
+	}
+
+	.content_main_page_last_photos{
+		width: 100%;
+		height: auto;
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		padding: 0;
+		margin: 15px auto;
+	}
+
+	.photo_item{
+		width: 100%;
+		height: 100px;
+		border: 1px solid #e0e0e0;
+	}
+
+	.photo_item img{
+		width: 100px;
+		height: 100px;
+	}
+
+	.content_main_page_last_photos_desc{
+		width: 100%;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		padding: 8px 12px;
+		box-sizing: border-box;
+	}
+
+	.photo-caption{
+		padding: 4px 0 0 0;
+		font-size: 14px;
+	}
+
+	.content_two_page{
+		margin: 20px auto;
+	}
+}
+
+@media screen and (max-width: 900px){
+	.optional_page_shop_cont_items{
+		width: 90%;
+		grid-template-columns: repeat(2, 1fr);
+	}
+
+	.content_two_page{
+		grid-template-columns: repeat(2, 1fr);
+		gap: 20px;
+	}
+
+	.logo{
+		font-size: 38px;
+	}
+}
+
+@media screen and (max-width: 740px){
+	.optional_page_shop_cont_items{
+		grid-template-columns: repeat(1, 1fr);
+	}
+
+	.logo{
+		font-size: 26px;
+		align-items: baseline;
+	}
+
+	.logo-slogan{
+		font-size: 13px;
+	}
+
+	.content_two_page{
+		grid-template-columns: repeat(1, 1fr);
+	}
+
+	.content_two_page_block img{
+		height: 240px;
+	}
+
+	.content{
+		width: 94%;
+	}
+
+	.nav_left, .nav_right{
+		width: auto;
+		display: flex;
+		gap: 6px;
+	}
+
+	#nav button{
+		font-size: 12px;
+		padding: 6px 10px;
+	}
+}
+
+@media (max-width: 600px){
+	.search-logo{
+		font-size: 32px;
+	}
+
+	.search-form input{
+		font-size: 16px;
+		padding: 14px 40px 14px 14px;
+	}
+
+	.menu-item{
+		font-size: 24px;
+		width: 260px;
+		padding: 14px 24px;
+	}
+
+	footer{
+		flex-direction: column;
+		gap: 15px;
+		text-align: center;
+	}
+
+	footer a{
+		font-size: 15px;
+	}
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+public/assets/css/mailing.css
+
+
+
+.mailing_main_cont{
+	width: 100%;
+	min-height: 200px;
+	margin-top: 20px;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+}
+
+.mailing_main_cont form{
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+}
+
+.mailing_main_cont input{
+	width: 300px;
+	padding: 10px 20px 10px 20px;
+	background-color: white;
+	border: 1px solid black;
+	color: black;
+	outline: none;
+}
+
+.mailing_main_cont button{
+	padding: 10px 20px 10px 20px;
+	background-color: black;
+	border: none;
+	color: white;
+	cursor: pointer;
+}
+public/assets/css/models.css
+
+
+
+.models_main_cont{
+	width: 100%;
+	min-height: 200px;
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
+	padding: 20px 0px 20px 0px;
+	gap: 20px;
+}
+
+.model_block{
+	width: 100%;
+	height: 400px;
+	display: flex;
+}
+.model_block_img{
+	width: 100%;
+	height: 100%;
+	position: relative;
+}
+.model_block_img img{
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+.model_block_desc{
+	position: absolute;
+	background-color: white;
+}
+.model_block_desc p{
+	font-size: 20px;
+}
+
+
+@media screen and (max-width: 1000px){
+
+	.models_main_cont{
+		grid-template-columns: repeat(3, 1fr);
+
+	}
+
+}
+
+@media screen and (max-width: 900px){
+	.models_main_cont{
+		grid-template-columns: repeat(2, 1fr);
+
+	}
+}
+
+@media screen and (max-width: 740px){
+	.models_main_cont{
+		grid-template-columns: repeat(1, 1fr);
+
+	}
+}
+public/assets/css/nav.css
+
+nav{
+	width: 100%;
+	height: 85px;
+	background-color: rgba(0, 0, 0, 0.2);
+	backdrop-filter: blur(5px);
+	top: 0;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	position: sticky;
+	z-index: 999;
+}
+.nav_left{
+	width: 10%;
+	height: 100%;
+	display: flex;
+	justify-content: center;
+	flex-direction: column;
+}
+.nav_left a{
+	color: white;
+}
+.nav_left button{
+	color: white;
+	background-color: transparent;
+	border: none;
+	width: 100px;
+	text-align: unset;
+	transition: 0.3s;
+	cursor: pointer;
+}
+.nav_left button:hover{
+	color: silver;
+}
+.nav_center{
+	width: 50%;
+	height: 100%;
+}
+.nav_right{
+	width: 10%;
+	height: 100%;
+	display: flex;
+	justify-content: end;
+	align-items: center;
+}
+
+.nav_right button{
+	color: white;
+	background-color: transparent;
+	border: none;
+	width: 70px;
+	text-align: unset;
+	transition: 0.3s;
+	cursor: pointer;
+	font-size: 28px;
+	margin-right: 5px;
+	transition: 0.3s;
+}
+
+
+.nav_right_shop button:hover{
+	color: silver;
+}
+
+
+
+footer{
+	width: 100%;
+	height: 300px;
+	margin: 0 auto;
+	display: flex;
+	justify-content: center;
+	flex-direction: column;
+	align-items: center;
+	background-color: black;
+}
+footer a{
+	color: white;
+	font-size: 24px;
+}
+public/assets/css/product_page.css
+
+
+
+.article_container_title button{
+	padding: 20px;
+	background-color: black;
+	color: white;
+	border: none;
+	transition: 0.3s;
+	cursor: pointer;
+}
+
+.article_container_title button:hover{
+	background-color: white;
+	color: black;
+}
+
+public/assets/css/shop.css
+
+.optional_page_shop{
+	width: 100%;
+	min-height: 200px;
+	background-color: black;
+	margin: 20px auto;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	padding: 0px 0px 10px 0px;
+}
+
+.optional_page_shop_cont_items{
+	width: 95%;
+	margin: 0px auto;
+	display: grid;
+	grid-template-columns: repeat(6, 1fr);
+	gap: 10px;
+	padding: 20px 0px 10px 0px;
+	align-items: stretch;
+}
+
+.optional_page_shop .optional_page_shop_item img{
+	width: 100%;
+	height: 280px;
+	object-fit: cover;
+	display: block;
+}
+
+.optional_page_shop_item{
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	align-items: center;
+}
+
+.shop_item_info{
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	min-height: 85px;
+}
+
+.optional_page_shop_item p{
+	color: white;
+	font-size: 20px;
+	font-weight: 300;
+	margin-top: 10px;
+	text-align: center;
+}
+
+.shop_item_title{
+	min-height: 48px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.optional_page_shop_item button{
+	width: 100%;
+	padding: 15px 0px 15px 0px;
+	background-color: white;
+	color: black;
+	border: none;
+	cursor: pointer;
+	margin-top: 10px;
+	transition: 0.3s;
+}
+
+.optional_page_shop_item button:hover{
+	background-color: black;
+	color: white;
+}
+
+.shop_cart_form{
+	display: contents;
+}
+
+.shop_product_clickable{
+	cursor: pointer;
+}
+
+.shop_flash_message{
+	padding: 10px 20px;
+	font-weight: bold;
+}
+
+@media screen and (max-width: 900px){
+	.optional_page_shop_cont_items{
+		grid-template-columns: repeat(2, 1fr);
+	}
+}
+
+@media screen and (max-width: 740px){
+	.optional_page_shop_cont_items{
+		grid-template-columns: repeat(1, 1fr);
+	}
+}
+
+public/assets/js/index.js
+
+function openSearchMenu() {
+	const searchMenu = document.getElementById('search_menu');
+	searchMenu.classList.add('active');
+	document.body.style.overflow = 'hidden'; 
+}
+
+function closeSearchMenu() {
+	const searchMenu = document.getElementById('search_menu');
+	searchMenu.classList.remove('active');
+	document.body.style.overflow = ''; //
+}
+
+
+document.addEventListener('keydown', (e) => {
+	if (e.key === 'Escape') {
+		closeSearchMenu();
+	}
+});
+
+document.getElementById('search_menu').addEventListener('click', (e) => {
+	if (e.target === document.getElementById('search_menu')) {
+		closeSearchMenu();
+	}
+});
+
+function openMainMenu() {
+	const menu = document.getElementById('main_menu');
+	menu.classList.add('active');
+	document.body.style.overflow = 'hidden';
+}
+
+function closeMainMenu() {
+	const menu = document.getElementById('main_menu');
+	menu.classList.remove('active');
+	document.body.style.overflow = '';
+}
+
+document.addEventListener('keydown', (e) => {
+	if (e.key === 'Escape') {
+		closeMainMenu();
+		closeSearchMenu();
+	}
+});
+
+document.getElementById('main_menu').addEventListener('click', (e) => {
+	if (e.target === document.getElementById('main_menu')) {
+		closeMainMenu();
+	}
+});
+
+document.querySelectorAll('.menu-item').forEach(item => {
+	item.addEventListener('click', () => {
+		closeMainMenu();
+	});
+});
+
+const scrollToTopBtn = document.getElementById('scrollToTop');
+
+window.addEventListener('scroll', () => {
+	if (window.scrollY > 300) {
+		scrollToTopBtn.classList.add('visible');
+	} else {
+		scrollToTopBtn.classList.remove('visible');
+	}
+});
+
+scrollToTopBtn.addEventListener('click', () => {
+	window.scrollTo({
+		top: 0,
+		behavior: 'smooth'
+	});
+});
+
+
+public/assets/js/liquid-glass-nav.js
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const nav = document.getElementById('nav');
+
+        const width = 100;
+        const height = 85;
+        const centerX = width / 2;
+        const centerY = height / 2;
+        const outerRadius = 10  ;
+
+        const n_air = 1.0;
+        const n_glass = 1.5;
+        const delta = 0.001;
+
+        const surfaceFunction = (distanceFromSide) => {
+            if (distanceFromSide >= outerRadius) return 0;
+            const d_from_center = outerRadius - distanceFromSide; 
+            const z = Math.sqrt(Math.max(0, outerRadius * outerRadius - d_from_center * d_from_center));
+          
+            return z;
+        };
+
+
+        const numSamples = Math.ceil(outerRadius);
+        const displacementMagnitudes = [];
+        const displacementAngles = [];
+
+        for (let i = 0; i < numSamples; i++) {
+            const distanceFromSide = i;
+            const y1 = surfaceFunction(distanceFromSide - delta);
+            const y2 = surfaceFunction(distanceFromSide + delta);
+            const derivative = (y2 - y1) / (2 * delta);
+            const normal_to_border = { x: derivative, y: 1 };
+            const normal_length = Math.sqrt(normal_to_border.x * normal_to_border.x + normal_to_border.y * normal_to_border.y);
+            if (normal_length > 0) {
+                normal_to_border.x /= normal_length;
+                normal_to_border.y /= normal_length;
+            } else {
+                normal_to_border.x = 0;
+                normal_to_border.y = 1;
+            }
+            const surface_normal = { x: -derivative, y: 1 };
+            const surface_normal_length = Math.sqrt(surface_normal.x * surface_normal.x + surface_normal.y * surface_normal.y);
+            if (surface_normal_length > 0) {
+                surface_normal.x /= surface_normal_length;
+                surface_normal.y /= surface_normal_length;
+            } else {
+                surface_normal.x = 0;
+                surface_normal.y = 1;
+            }
+
+            const cos_theta1 = surface_normal.y;
+            if (cos_theta1 < 0) {
+                surface_normal.x *= -1;
+                surface_normal.y *= -1;
+            }
+            const abs_cos_theta1 = surface_normal.y;
+            const sin_theta1 = Math.sqrt(Math.max(0, 1 - abs_cos_theta1 * abs_cos_theta1));
+            const sin_theta2 = (n_air / n_glass) * sin_theta1;
+
+            let magnitude = 0;
+            let angle = 0;
+
+            if (sin_theta2 <= 1) { 
+    
+                const cos_theta2 = Math.sqrt(Math.max(0, 1 - sin_theta2 * sin_theta2));
+                const incident_ray = { x: 0, y: -1 }; 
+                const n1_over_n2 = n_air / n_glass;
+                const T_x = n1_over_n2 * incident_ray.x + (n1_over_n2 * abs_cos_theta1 - cos_theta2) * surface_normal.x;
+                const T_y = n1_over_n2 * incident_ray.y + (n1_over_n2 * abs_cos_theta1 - cos_theta2) * surface_normal.y;
+                magnitude = Math.sqrt(T_x * T_x + T_y * T_y); 
+                angle = Math.atan2(-normal_to_border.x, normal_to_border.y); 
+            } else {
+
+                magnitude = 0;
+                angle = 0;
+            }
+
+            displacementMagnitudes.push(magnitude);
+            displacementAngles.push(angle);
+        }
+
+       
+        const maximumDisplacement = Math.max(...displacementMagnitudes.map(Math.abs));
+        if (maximumDisplacement === 0) {
+            console.error("Maximum displacement is 0, cannot normalize.");
+        }
+
+        const normalizedDisplacements = displacementMagnitudes.map((mag, i) => ({
+            magnitude: mag / maximumDisplacement,
+            angle: displacementAngles[i]
+        }));
+
+       
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        const imageData = ctx.createImageData(width, height);
+
+        for (let y = 0; y < height; y++) {
+            for (let x = 0; x < width; x++) {
+                const dx = x - centerX;
+                const dy = y - centerY;
+                const distanceFromCenter = Math.sqrt(dx * dx + dy * dy);
+                const distanceFromBorder = Math.max(0, outerRadius - distanceFromCenter);
+
+                let r = 128;
+                let g = 128;
+                let b = 128;
+                let a = 255;
+
+                if (distanceFromCenter <= outerRadius) {
+                    const index = Math.max(0, Math.min(Math.floor(distanceFromBorder), normalizedDisplacements.length - 1));
+
+                    const { magnitude, angle: local_angle } = normalizedDisplacements[index];
+
+                    const x_disp = Math.cos(local_angle) * magnitude;
+                    const y_disp = Math.sin(local_angle) * magnitude;
+
+                    r = 128 + x_disp * 127;
+                    g = 128 + y_disp * 127;
+
+                    r = Math.max(0, Math.min(255, r));
+                    g = Math.max(0, Math.min(255, g));
+                }
+
+                const index = (y * width + x) * 4;
+                imageData.data[index + 0] = r;
+                imageData.data[index + 1] = g;
+                imageData.data[index + 2] = b;
+                imageData.data[index + 3] = a;
+            }
+        }
+
+        ctx.putImageData(imageData, 0, 0);
+
+
+        const dataUrl = canvas.toDataURL('image/png');
+
+
+        const svgNS = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(svgNS, "svg");
+        svg.setAttribute("width", "0");
+        svg.setAttribute("height", "0");
+        svg.setAttribute("style", "position: absolute; z-index: -1;");
+
+        const filter = document.createElementNS(svgNS, "filter");
+        filter.setAttribute("id", "liquid-glass-filter");
+        filter.setAttribute("x", "0");
+        filter.setAttribute("y", "0");
+        filter.setAttribute("width", "100%");
+        filter.setAttribute("height", "100%");
+
+        const feImage = document.createElementNS(svgNS, "feImage");
+        feImage.setAttributeNS("http://www.w3.org/1999/xlink", "href", dataUrl);
+        feImage.setAttributeNS(null, "href", dataUrl);
+        feImage.setAttribute("x", "0");
+        feImage.setAttribute("y", "0");
+        feImage.setAttribute("width", width);
+        feImage.setAttribute("height", height);
+        feImage.setAttribute("result", "displacement_map");
+
+        const feDisplace = document.createElementNS(svgNS, "feDisplacementMap");
+        feDisplace.setAttribute("in", "SourceGraphic");
+        feDisplace.setAttribute("in2", "displacement_map");
+   
+        feDisplace.setAttribute("scale", maximumDisplacement * -20);
+        feDisplace.setAttribute("xChannelSelector", "R");
+        feDisplace.setAttribute("yChannelSelector", "G");
+
+        filter.appendChild(feImage);
+        filter.appendChild(feDisplace);
+        svg.appendChild(filter);
+
+       
+        const oldSvg = document.getElementById('liquid-glass-svg');
+        if (oldSvg) {
+            oldSvg.remove();
+        }
+        document.body.appendChild(svg);
+
+        nav.style.backdropFilter = 'url(#liquid-glass-filter)';
+
+
+
+
+
+
+
+
+     
+        const textElements = [
+            document.querySelector('#nav .logo'),
+            document.querySelector('#nav .logo-slogan'),
+            ...document.querySelectorAll('#nav button')
+        ].filter(el => el);
+
+        const canvasContrast = document.createElement('canvas');
+        const ctxContrast = canvasContrast.getContext('2d');
+
+        const getLuminance = (r, g, b) => {
+            return 0.299 * r + 0.587 * g + 0.114 * b;
+        };
+
+        const updateElementColor = (element) => {
+            if (!element) return;
+
+            const rect = element.getBoundingClientRect();
+            const navRect = nav.getBoundingClientRect();
+
+            canvasContrast.width = navRect.width;
+            canvasContrast.height = navRect.height;
+
+            const bodyRect = document.body.getBoundingClientRect();
+            const x = rect.left - bodyRect.left;
+            const y = rect.top - bodyRect.top;
+
+            canvasContrast.width = document.body.scrollWidth;
+            canvasContrast.height = document.body.scrollHeight;
+
+            let bgColor = 'white';
+            const scrollY = window.scrollY;
+            const navTop = navRect.top + scrollY;
+            const navCenterY = navTop + navRect.height / 2;
+
+            const contentElement = document.querySelector('.content');
+            const footerElement = document.querySelector('footer');
+            const backgroundNavElement = document.querySelector('.background_nav');
+
+            if (backgroundNavElement) {
+                const bgRect = backgroundNavElement.getBoundingClientRect();
+                const bgTop = bgRect.top + scrollY;
+                const bgBottom = bgTop + bgRect.height;
+
+                if (navCenterY >= bgTop && navCenterY <= bgBottom) {
+                    bgColor = window.getComputedStyle(backgroundNavElement).backgroundColor;
+                }
+            }
+
+            if ((!bgColor || bgColor === 'rgba(0, 0, 0, 0)' || bgColor === 'transparent') && contentElement) {
+                const contentRect = contentElement.getBoundingClientRect();
+                const contentTop = contentRect.top + scrollY;
+                const contentBottom = contentTop + contentRect.height;
+
+                if (navCenterY >= contentTop && navCenterY <= contentBottom) {
+                    bgColor = window.getComputedStyle(contentElement).backgroundColor;
+                }
+            }
+
+            if ((!bgColor || bgColor === 'rgba(0, 0, 0, 0)' || bgColor === 'transparent') && footerElement) {
+                const footerRect = footerElement.getBoundingClientRect();
+                const footerTop = footerRect.top + scrollY;
+                const footerBottom = footerTop + footerRect.height;
+
+                if (navCenterY >= footerTop && navCenterY <= footerBottom) {
+                    bgColor = window.getComputedStyle(footerElement).backgroundColor;
+                }
+            }
+
+            let r = 255, g = 255, b = 255;
+            if (bgColor && bgColor.startsWith('rgb')) {
+                const match = bgColor.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*[\d.]+)?\)/);
+                if (match) {
+                    r = parseInt(match[1]);
+                    g = parseInt(match[2]);
+                    b = parseInt(match[3]);
+                }
+            } else if (bgColor && bgColor.startsWith('#')) {
+                const hex = bgColor.substring(1);
+                const bigint = parseInt(hex, 16);
+                r = (bigint >> 16) & 255;
+                g = (bigint >> 8) & 255;
+                b = bigint & 255;
+            }
+
+            const luminance = getLuminance(r, g, b);
+
+            element.classList.remove('contrast-dark', 'contrast-light');
+            if (luminance > 128) {
+                element.classList.add('contrast-dark');
+            } else {
+                element.classList.add('contrast-light');
+            }
+        };
+
+        const updateAllColors = () => {
+            textElements.forEach(updateElementColor);
+        };
+
+        updateAllColors();
+
+        let ticking = false;
+        const onScrollResize = () => {
+            if (!ticking) {
+                requestAnimationFrame(() => {
+                    updateAllColors();
+                    ticking = false;
+                });
+                ticking = true;
+            }
+        };
+
+        window.addEventListener('scroll', onScrollResize, { passive: true });
+        window.addEventListener('resize', onScrollResize, { passive: true });
+
+    });
